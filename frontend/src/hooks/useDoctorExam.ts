@@ -7,7 +7,7 @@ import { clinicalError } from '../utils/clinicalExamUtils';
 import {getAIResults,analyzeExamWithAI} from '../services/aiService';
 import type {AIResultRecord,VitalAlertItem,AIAnalyzeResponse} from '../services/aiService';
 import {aiDisclaimer as defaultDisclaimer} from '../utils/aiConfig';
-import {parseOdontogram,serializeOdontogram} from '../utils/odontogramUtils';
+import {parseOdontogram,serializeOdontogram,syncDentalNarrative} from '../utils/odontogramUtils';
 import type {Odontogram} from '../utils/odontogramUtils';
 
 export function useDoctorExam() {
@@ -76,7 +76,7 @@ export function useDoctorExam() {
   const handleSaveDiagnosis = async (event: FormEvent) => {
     event.preventDefault();
     if (!patient.patientRecord || saving) return;
-    if(diagnosisData.KetLuan.length>255){setSaveError('Kết luận và sơ đồ răng vượt 255 ký tự. Vui lòng rút gọn ghi chú; hệ thống không cắt mất dữ liệu.');return;}
+    if(diagnosisData.KetLuan.length>255||diagnosisData.ChuanDoan.length>255){setSaveError('Chẩn đoán hoặc kết luận và sơ đồ răng vượt 255 ký tự. Vui lòng rút gọn; hệ thống không cắt mất dữ liệu.');return;}
     const version = selectionVersion.current;
     setSaving(true); setSaveError(''); setSaveMessage('');
     try {
@@ -91,7 +91,9 @@ export function useDoctorExam() {
   };
   const canSave = !!patient.patientRecord?.IdChiTietLD && patient.patientRecord.TrangThaiLich !== 'Đã hủy';
   const dental=parseOdontogram(diagnosisData.KetLuan);
-  const updateOdontogram=(chart:Odontogram)=>setDiagnosisData(previous=>({...previous,KetLuan:serializeOdontogram(parseOdontogram(previous.KetLuan).text,chart)}));
+  const updateOdontogram=(chart:Odontogram)=>setDiagnosisData(previous=>({...previous,
+    ChuanDoan:syncDentalNarrative(previous.ChuanDoan,chart),
+    KetLuan:serializeOdontogram(syncDentalNarrative(parseOdontogram(previous.KetLuan).text,chart),chart)}));
   const updateConclusion=(text:string)=>setDiagnosisData(previous=>({...previous,KetLuan:serializeOdontogram(text,parseOdontogram(previous.KetLuan).chart)}));
   return { ...clinicalQueue, ...patient, diagnosisData, setDiagnosisData, saving, saveError, saveMessage, canSave,
     odontogram:dental.chart,conclusionText:dental.text,updateOdontogram,updateConclusion,

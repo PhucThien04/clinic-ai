@@ -23,7 +23,16 @@ export function parseOdontogram(value: string|null|undefined): {text: string; ch
 }
 export function serializeOdontogram(text: string, chart: Odontogram): string {
   const entries = Object.entries(chart.teeth).filter(([,entry])=>entry.status>0).sort(([a],[b])=>Number(a)-Number(b));
-  if (!entries.length) return text;
+  if (!entries.length && chart.mode==='permanent') return text;
   return `${text}\n[R1:${chart.mode==='primary'?'s':'p'}:${entries.map(([id,item])=>`${id}=${item.status}${item.note?`~${encodeURIComponent(item.note).replace(/\]/g,'%5D')}`:''}`).join(',')}]`;
 }
 export const toothColors = ['fill-white','fill-amber-200','fill-red-300','fill-sky-200','fill-slate-400','fill-indigo-200','fill-teal-300'];
+
+// Chỉ thay dòng do sơ đồ quản lý; giữ nguyên các đoạn bác sĩ tự nhập.
+export function syncDentalNarrative(text:string, chart:Odontogram):string {
+  const manual=text.split('\n').filter(line=>!line.startsWith('Sơ đồ răng: ')).join('\n').trimEnd();
+  const descriptions=Object.entries(chart.teeth).filter(([id,entry])=>entry.status>0&&!new RegExp(`Răng\\s*${id}\\b`,'i').test(manual))
+    .sort(([a],[b])=>Number(a)-Number(b)).map(([id,entry])=>`Răng ${id}: ${toothStates[entry.status]}${entry.note?` (${entry.note})`:''}`);
+  return descriptions.length?`${manual}${manual?'\n':''}Sơ đồ răng: ${descriptions.join('; ')}`:manual;
+}
+export const parseOdontogramFromConclusion=parseOdontogram;

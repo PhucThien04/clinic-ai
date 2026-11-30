@@ -3,6 +3,7 @@ import {OdontogramChart} from '../../components/clinical/OdontogramChart';
 import {VitalSignsChart} from '../../components/clinical/VitalSignsChart';
 import {ExamPrintSheet} from '../../components/clinical/ExamPrintSheet';
 import {parseOdontogram} from '../../utils/odontogramUtils';
+import {vitalInputs} from '../../utils/clinicalExamUtils';
 import React, { useState } from "react";
 import DashboardLayout from "../../components/DashboardLayout/DashboardLayout";
 import {
@@ -18,7 +19,6 @@ import {
   FileText,
   Calendar,
   Stethoscope,
-  Activity,
   FileWarning,
   ClipboardCheck,
   X,
@@ -31,6 +31,7 @@ export default function PatientMedicalHistory(): React.JSX.Element {
     profiles,
     chronicDiseases,
     examHistory,
+    detailsError,
     selectedProfileId,
     setSelectedProfileId,
     loading,
@@ -351,7 +352,7 @@ export default function PatientMedicalHistory(): React.JSX.Element {
                 <FileText size={22} color="#0284c7" /> Lịch Sử Khám Bệnh Tại
                 Phòng Khám
               </h2>
-
+              {detailsError&&<p role="alert" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{detailsError}</p>}
               {loading ? (
                 <div className="text-center [padding:40px_20px] text-slate-500">Đang tải lịch sử khám...</div>
               ) : examHistory.length === 0 ? (
@@ -404,22 +405,7 @@ export default function PatientMedicalHistory(): React.JSX.Element {
                               </div>
                             </div>
                           )}
-                          {(record.NhietDo || record.HuyetAp) && (
-                            <div className="[background:#f0fdf4] [border:1px_solid_#bbf7d0] rounded-[6px] p-[10px] flex gap-4">
-                              {record.NhietDo && (
-                                <div className="text-[13px] [color:#166534] font-semibold flex items-center gap-[6px]">
-                                  <Activity size={14} /> Nhiệt độ:{" "}
-                                  {record.NhietDo}°C
-                                </div>
-                              )}
-                              {record.HuyetAp && (
-                                <div className="text-[13px] [color:#166534] font-semibold flex items-center gap-[6px]">
-                                  <Activity size={14} /> Huyết áp:{" "}
-                                  {record.HuyetAp}
-                                </div>
-                              )}
-                            </div>
-                          )}
+                          <dl className="grid gap-2 rounded-xl border border-teal-100 bg-teal-50 p-3 sm:grid-cols-2">{vitalInputs.map(field=><div key={field.name}><dt className="text-xs text-slate-500">{field.label}</dt><dd className="mt-1 text-sm font-semibold text-teal-800">{record[field.name]??'Chưa đo'}</dd></div>)}</dl>
                         </div>
 
                         <div>
@@ -428,7 +414,7 @@ export default function PatientMedicalHistory(): React.JSX.Element {
                               Chẩn đoán (Bác sĩ)
                             </div>
                             <div
-                              className="text-[14px] text-slate-800 leading-[1.5] text-amber-700! font-semibold!"
+                              className="whitespace-pre-wrap text-sm font-semibold leading-6 text-amber-700"
 
                             >
                               {record.ChuanDoan || "Chưa có chẩn đoán"}
@@ -447,7 +433,7 @@ export default function PatientMedicalHistory(): React.JSX.Element {
                                 color="#16a34a"
                                  className="shrink-0! mt-[2px]!"
                               />
-                              <span>
+                              <span className="whitespace-pre-wrap">
                                 {parseOdontogram(record.KetLuan).text || "Chưa có kết luận"}
                               </span>
                             </div>

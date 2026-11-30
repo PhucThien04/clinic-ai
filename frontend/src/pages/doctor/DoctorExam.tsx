@@ -75,8 +75,10 @@ export default function DoctorExam() {
                   <textarea required maxLength={255} rows={4} value={exam.conclusionText}
                     onChange={event => exam.updateConclusion(event.target.value)}
                     className="mt-1 w-full rounded-lg border border-slate-200 p-3 focus:border-sky-600" /></label>
+                <p className={`text-xs ${exam.diagnosisData.ChuanDoan.length>255?'text-red-700':'text-slate-500'}`}>Chẩn đoán: {exam.diagnosisData.ChuanDoan.length}/255 ký tự.</p>
                 <p className={`text-xs ${exam.diagnosisData.KetLuan.length>255?'text-red-700':'text-slate-500'}`}>Kết luận + sơ đồ: {exam.diagnosisData.KetLuan.length}/255 ký tự. Giữ ghi chú răng ngắn để bảo toàn giới hạn DB.</p>
-                <div className="flex justify-end"><button disabled={exam.diagnosisData.KetLuan.length>255} className="rounded-lg bg-teal-600 px-5 py-2.5 font-semibold text-white hover:bg-teal-700 disabled:opacity-50">{exam.saving ? 'Đang lưu...' : 'Lưu & hoàn thành lượt khám'}</button></div>
+                {(exam.diagnosisData.ChuanDoan.length>255||exam.diagnosisData.KetLuan.length>255)&&<p role="alert" className="text-sm text-red-700">Nội dung vượt giới hạn 255 ký tự. Vui lòng rút gọn trước khi lưu; không có dữ liệu nào bị cắt tự động.</p>}
+                <div className="flex justify-end"><button disabled={exam.diagnosisData.KetLuan.length>255||exam.diagnosisData.ChuanDoan.length>255} className="rounded-lg bg-teal-600 px-5 py-2.5 font-semibold text-white hover:bg-teal-700 disabled:opacity-50">{exam.saving ? 'Đang lưu...' : 'Lưu & hoàn thành lượt khám'}</button></div>
               </fieldset>
             </form>
           </> : !exam.loadingPatient && <p className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">Chọn một bệnh nhân từ danh sách lịch khám bên trái để bắt đầu.</p>}

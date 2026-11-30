@@ -118,6 +118,11 @@ exports.getPatientProfiles = async (req, res) => {
       )
         h.IdHoSoBenhNhan AS "IdHoSoBenhNhan",
         h.IdTaiKhoan AS "IdTaiKhoan",
+        ARRAY(SELECT ph.IdHoSoBenhNhan FROM HOSOBENHNHAN ph
+          LEFT JOIN THONGTINNGUOITHAN pn ON pn.IdHoSoBenhNhan=ph.IdHoSoBenhNhan
+          WHERE ph.IdTaiKhoan=h.IdTaiKhoan AND ph.LoaiThongTin=h.LoaiThongTin
+          AND (h.LoaiThongTin=0 OR (pn.HoTen=nt.HoTen AND pn.MoiQuanHe=nt.MoiQuanHe))
+          ORDER BY ph.IdHoSoBenhNhan) AS "ProfileIds",
         h.LoaiThongTin AS "LoaiThongTin",
         nt.IdThongTinNguoiThan AS "IdThongTinNguoiThan",
         CASE WHEN h.LoaiThongTin = 0 THEN t.HoTen ELSE nt.HoTen END AS "HoTen",

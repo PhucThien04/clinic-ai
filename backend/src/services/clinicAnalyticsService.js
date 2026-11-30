@@ -1,11 +1,13 @@
 const pool = require('../config/db');
 const {fail} = require('../utils/managementUtils');
 exports.getAnalytics = async (range = '7d') => {
-  if (!['7d', 'month'].includes(range)) fail(400, 'Khoảng báo cáo phải là 7d hoặc month.');
-  const days = range === 'month' ? 30 : 7;
+  if (!['7d', '30d', 'all', 'month'].includes(range)) fail(400, 'Khoảng báo cáo phải là 7d, 30d hoặc all.');
+  const days = range === 'all' ? null : range === '7d' ? 7 : 30;
   const result = await pool.query(`WITH bounds AS (
-    SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS last_day,
-      (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Ho_Chi_Minh')::date-($1::int-1) AS first_day
+    SELECT CASE WHEN $1::int IS NULL THEN GREATEST((SELECT MAX(NgayLamViec) FROM LICHLAMVIEC),(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Ho_Chi_Minh')::date)
+      ELSE (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Ho_Chi_Minh')::date END AS last_day,
+      CASE WHEN $1::int IS NULL THEN COALESCE((SELECT MIN(NgayLamViec) FROM LICHLAMVIEC),(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Ho_Chi_Minh')::date)
+      ELSE (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Ho_Chi_Minh')::date-($1::int-1) END AS first_day
   ), shifts AS (
     SELECT l.* FROM LICHLAMVIEC l,bounds b WHERE l.NgayLamViec BETWEEN b.first_day AND b.last_day
   ), visits AS (
@@ -16,7 +18,10 @@ exports.getAnalytics = async (range = '7d') => {
     SELECT TO_CHAR(day,'YYYY-MM-DD') AS "date",COUNT(v.IdChiTietLD)::int AS "total",
       COUNT(v.IdChiTietLD) FILTER(WHERE v.TrangThai='Hoàn thành')::int AS "completed",
       COUNT(v.IdChiTietLD) FILTER(WHERE v.TrangThai='Đã hủy')::int AS "cancelled"
-    FROM bounds b CROSS JOIN LATERAL generate_series(b.first_day,b.last_day,INTERVAL '1 day') day
+    FROM bounds b CROSS JOIN LATERAL (
+      SELECT generate_series(b.first_day,b.last_day,INTERVAL '1 day')::date AS day WHERE $1::int IS NOT NULL
+      UNION SELECT DISTINCT NgayLamViec AS day FROM visits WHERE $1::int IS NULL
+    ) dates
     LEFT JOIN visits v ON v.NgayLamViec=day::date GROUP BY day ORDER BY day
   ), reasons AS (
     SELECT COALESCE(NULLIF(BTRIM(LiDoKham),''),'Chưa ghi lý do') AS "reason",COUNT(*)::int AS "count"
@@ -41,7 +46,8 @@ exports.getAnalytics = async (range = '7d') => {
     COALESCE((SELECT json_agg(popular) FROM popular),'[]') AS "topServices",
     COALESCE((SELECT json_agg(hours) FROM hours),'[]') AS "peakHours",
     COALESCE((SELECT json_agg(doctors) FROM doctors),'[]') AS "doctors" FROM visits`, [days]);
-  const row = result.rows[0];
+  const row = result.rows[0] || {total:0,completed:0,cancelled:0,shifts:0,activeDoctors:0,daily:[],topReasons:[],topServices:[],peakHours:[],doctors:[]};
+  if(!row.total)row.daily=[];
   return {...row, range, days, completionRate: row.total ? Math.round(row.completed / row.total * 1000) / 10 : 0,
     cancellationRate: row.total ? Math.round(row.cancelled / row.total * 1000) / 10 : 0};
 };

@@ -7,5 +7,5 @@ exports.triageAccess = (req, res, next) => {
   if (window.count >= 12 || (!windows.has(key) && windows.size >= 1000)) return res.status(429).json({error: 'Bạn thao tác quá nhanh. Vui lòng thử lại sau một phút.'});
   window.count++; windows.set(key, window);
   if (!req.header('Authorization')) return next();
-  return verifyToken(req, res, () => requireRoles('Bệnh nhân')(req, res, next));
+  return verifyToken(req, res, () => requireRoles('Bệnh nhân','Admin','Chủ phòng khám')(req, res, next));
 };

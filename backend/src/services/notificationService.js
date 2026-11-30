@@ -3,7 +3,7 @@ const { fail } = require('../utils/managementUtils');
 const today = "(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Ho_Chi_Minh')::date";
 const vitals = ['NhietDo','HuyetApTamThu','HuyetApTamTruong','NhipTim','NhipTho','CanNang','ChieuCao'];
 const iso=expression=>`TO_CHAR(${expression},'YYYY-MM-DD"T"HH24:MI:SS.US')||'+07:00'`;
-const visitQuery = `SELECT c.IdChiTietLD AS "Id", d.TrangThai AS "Status",
+const visitQuery = `SELECT c.IdChiTietLD AS "Id",h.IdHoSoBenhNhan AS "ProfileId", d.TrangThai AS "Status",
   TO_CHAR(l.NgayLamViec,'YYYY-MM-DD') AS "Day", TO_CHAR(l.GioBatDau,'HH24:MI') AS "Time",
   ${iso('GREATEST(d.ThoiDiemCapNhat,l.ThoiDiemCapNhat,h.ThoiDiemCapNhat)')} AS "Timestamp",
   CASE WHEN h.LoaiThongTin=0 THEN tk.HoTen ELSE nt.HoTen END AS "Name", bs.HoTen AS "Doctor",
@@ -41,7 +41,7 @@ exports.getNotifications = async user => {
     for(const row of rows){
       const reminder=role==='Bệnh nhân'&&row.Status==='Đã xác nhận'&&[currentDay.Today,currentDay.Tomorrow].includes(row.Day);
       const warning=row.Status==='Đã đặt'||role==='Y tá'&&!row.HasVitals||role==='Bác sĩ'&&(row.HasVitals||row.HasHistory)||reminder;
-      const link=role==='Bệnh nhân'?(row.Status==='Hoàn thành'?'/patient-history':'/patient-appointments'):role==='Nhân viên'?'/staff':role==='Y tá'?'/nurse':'/doctor';
+      const link=role==='Bệnh nhân'?`${row.Status==='Hoàn thành'?'/patient-history':'/patient-appointments'}?profileId=${encodeURIComponent(row.ProfileId.trim())}`:role==='Nhân viên'?'/staff':role==='Y tá'?'/nurse':'/doctor';
       const title=reminder?'Nhắc lịch khám '+(row.Day===currentDay.Today?'hôm nay':'ngày mai'):role==='Bác sĩ'&&row.HasVitals?'Bệnh nhân đã đo sinh hiệu':row.Status==='Đã đặt'?'Lịch hẹn chờ xác nhận':role==='Y tá'&&!row.HasVitals?'Bệnh nhân chờ đo sinh hiệu':`Lịch hẹn: ${row.Status}`;
       add(`visit:${row.Id}:${row.Status}:${row.HasVitals}:${row.HasHistory}:${reminder?currentDay.Today:''}`,title,
         `${row.Name||'Bệnh nhân'} · ${row.Day} ${row.Time} · Bác sĩ ${row.Doctor}${role==='Bác sĩ'&&row.HasHistory?' · Có tiền sử bệnh cần lưu ý.':''}`,
@@ -56,7 +56,7 @@ exports.getNotifications = async user => {
   }
   if(role==='Bệnh nhân'){
     const reminders=(await pool.query(`SELECT DISTINCT ON (h.LoaiThongTin,COALESCE(nt.HoTen,''),COALESCE(nt.MoiQuanHe,''))
-      c.IdChiTietLD AS "Id",l.IdBacSi AS "DoctorId",bs.HoTen AS "Doctor",h.LoaiThongTin AS "Kind",
+      c.IdChiTietLD AS "Id",h.IdHoSoBenhNhan AS "ProfileId",c.LiDoKham AS "Reason",l.IdBacSi AS "DoctorId",bs.HoTen AS "Doctor",h.LoaiThongTin AS "Kind",
       ${iso('GREATEST(d.ThoiDiemCapNhat,h.ThoiDiemCapNhat)')} AS "Timestamp",
       CASE WHEN h.LoaiThongTin=0 THEN tk.HoTen ELSE nt.HoTen END AS "Name",
       (l.NgayLamViec<=${today}-170) AS "Periodic"
@@ -65,18 +65,18 @@ exports.getNotifications = async user => {
       JOIN TAIKHOAN tk ON tk.IdTaiKhoan=h.IdTaiKhoan JOIN TAIKHOAN bs ON bs.IdTaiKhoan=l.IdBacSi
       LEFT JOIN THONGTINNGUOITHAN nt ON nt.IdHoSoBenhNhan=h.IdHoSoBenhNhan
       WHERE h.IdTaiKhoan=$1 AND d.IdTaiKhoan=$1 AND d.TrangThai='Hoàn thành' AND l.NgayLamViec<=${today}
-      AND (l.NgayLamViec<=${today}-170 OR h.KetLuan ~* '(tái khám|cắt chỉ|tai kham|cat chi)')
+      AND (l.NgayLamViec<=${today}-170 OR CONCAT_WS(' ',h.KetLuan,h.ChuanDoan) ~* '(tái khám|khám lại|cắt chỉ|siết mắc cài|kiểm tra định kỳ|sau 6 tháng|theo dõi|tai kham|kham lai|cat chi|siet mac cai|kiem tra dinh ky|sau 6 thang|theo doi)')
       AND NOT EXISTS(SELECT 1 FROM CHITIETLICHDAT nc JOIN LICHDAT nd ON nd.IdLichDat=nc.IdLichDat
         JOIN LICHLAMVIEC nl ON nl.IdLichLamViec=nc.IdLichLamViec JOIN HOSOBENHNHAN nh ON nh.IdHoSoBenhNhan=nc.IdHoSoBenhNhan
         LEFT JOIN THONGTINNGUOITHAN nn ON nn.IdHoSoBenhNhan=nh.IdHoSoBenhNhan
-        WHERE nh.IdTaiKhoan=h.IdTaiKhoan AND nh.LoaiThongTin=h.LoaiThongTin AND nd.TrangThai<>'Đã hủy'
+        WHERE nh.IdTaiKhoan=h.IdTaiKhoan AND nh.LoaiThongTin=h.LoaiThongTin AND nd.TrangThai IN ('Đã đặt','Đã xác nhận','Đang khám','Hoàn thành')
         AND (h.LoaiThongTin=0 OR (nn.HoTen=nt.HoTen AND nn.MoiQuanHe=nt.MoiQuanHe))
         AND (nl.NgayLamViec,nl.GioBatDau)>(l.NgayLamViec,l.GioBatDau))
       ORDER BY h.LoaiThongTin,COALESCE(nt.HoTen,''),COALESCE(nt.MoiQuanHe,''),l.NgayLamViec DESC,c.IdChiTietLD LIMIT 5`,[user.IdTaiKhoan])).rows;
     for(const row of reminders){
       const reason=row.Periodic?'Tái khám nha khoa định kỳ':'Liên hệ xác nhận lịch tái khám / cắt chỉ theo kết luận';
-      add(`recall:${row.Id}`,'Nhắc tái khám',`${row.Name||'Bệnh nhân'} · ${reason} · Bác sĩ ${row.Doctor}.`,
-        'info','recall',`/patient-appointments?doctorId=${encodeURIComponent(row.DoctorId.trim())}&reason=${encodeURIComponent(reason)}`,row.Timestamp,3);
+      add(`recall:${row.Id}`,'Nhắc lịch tái khám định kỳ',`${row.Name||'Bệnh nhân'} · ${row.Reason||reason} · Bác sĩ ${row.Doctor}.`,
+        'warning','reexam',`/patient-appointments?profileId=${encodeURIComponent(row.ProfileId.trim())}&doctorId=${encodeURIComponent(row.DoctorId.trim())}&reason=${encodeURIComponent(reason)}`,row.Timestamp,4);
     }
   }
   if(role==='Admin'){

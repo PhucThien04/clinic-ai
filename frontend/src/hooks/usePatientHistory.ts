@@ -1,4 +1,6 @@
 import {getApiErrorMessage} from '../utils/apiErrors';
+import {useSearchParams} from 'react-router-dom';
+import {resolveProfileId} from '../utils/profileSelection';
 import type {VitalHistoryPoint} from '../utils/vitalChartUtils';
 import { useState, useEffect, useCallback, useRef } from "react";
 import { authService } from "../services/authService";
@@ -6,6 +8,7 @@ import { patientService } from "../services/patientService";
 import { getProfileDeletionErrorMessage } from "../utils/patientActionErrors";
 
 export interface PatientProfile {
+  ProfileIds?: string[];
   IdHoSoBenhNhan: string;
   LoaiThongTin: number; // 0: Bản thân, 1: Người thân
   IdThongTinNguoiThan?: string;
@@ -41,16 +44,19 @@ interface MedicalHistoryRecord extends VitalHistoryPoint {
   TrieuChung?: string;
   ChuanDoan?: string;
   KetLuan?: string;
-  NhietDo?: number;
+  NhietDo?: number|string|null;
+  NhipTho?: number|string|null;
   HuyetAp?: string;
 }
 
 export function usePatientHistory() {
+  const [searchParams]=useSearchParams();const requestedProfileId=searchParams.get('profileId');
   const [profiles, setProfiles] = useState<PatientProfile[]>([]);
   const [chronicDiseases, setChronicDiseases] = useState<
     ChronicDiseaseRecord[]
   >([]);
   const [examHistory, setExamHistory] = useState<MedicalHistoryRecord[]>([]);
+  const [detailsError,setDetailsError]=useState('');
   const [selectedProfileId, setSelectedProfileId] = useState<string>("");
   const detailsRequest=useRef(0);
   const invalidateDetails=useCallback(()=>{detailsRequest.current++;},[]);
@@ -58,6 +64,7 @@ export function usePatientHistory() {
   const currentUser = authService.getCurrentUser();
 
   const currentUserId=currentUser?.IdTaiKhoan as string|undefined;
+  useEffect(()=>{let active=true;const id=resolveProfileId(profiles,requestedProfileId);if(id)queueMicrotask(()=>{if(active)setSelectedProfileId(id);});return()=>{active=false;};},[profiles,requestedProfileId]);
   const fetchProfiles = useCallback(async () => {
     if (!currentUserId) return;
     try {
@@ -78,15 +85,19 @@ export function usePatientHistory() {
     try {
       setLoading(true);
       setExamHistory([]);setChronicDiseases([]);
-      const [resChronic, resExams] = await Promise.all([
+      setDetailsError('');
+      const [resChronic, resExams] = await Promise.allSettled([
         patientService.getHistories(profileId),
-        patientService.getExamHistories(profileId).catch(
-          () => ({ data: [] }),
-        ),
+        patientService.getExamHistories(profileId),
       ]);
-      if(version===detailsRequest.current){setChronicDiseases(resChronic.data || []);setExamHistory(resExams.data || []);}
+      if(version===detailsRequest.current){
+        setChronicDiseases(resChronic.status==='fulfilled'?resChronic.value.data||[]:[]);
+        setExamHistory(resExams.status==='fulfilled'?resExams.value.data||[]:[]);
+        if(resExams.status==='rejected')setDetailsError(getApiErrorMessage(resExams.reason,'Không thể tải lịch sử khám. Vui lòng thử lại.'));
+        else if(resChronic.status==='rejected')setDetailsError(getApiErrorMessage(resChronic.reason,'Không thể tải tiền sử bệnh. Lịch sử khám vẫn được hiển thị.'));
+      }
     } catch (error) {
-      if(version===detailsRequest.current)console.error("Lỗi tải dữ liệu tiền sử và lịch sử khám:", error);
+      if(version===detailsRequest.current)setDetailsError(getApiErrorMessage(error,'Không thể tải dữ liệu hồ sơ.'));
     } finally {
       if(version===detailsRequest.current)setLoading(false);
     }
@@ -214,6 +225,7 @@ export function usePatientHistory() {
   }, [selectedProfileId,fetchProfileDetails,invalidateDetails]);
 
   return {
+    detailsError,
     profiles,
     chronicDiseases,
     examHistory,

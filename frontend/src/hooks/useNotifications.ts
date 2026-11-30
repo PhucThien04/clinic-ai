@@ -3,11 +3,12 @@ import {useLocation,useNavigate} from 'react-router-dom';
 import {authService} from '../services/authService';
 import {notificationService} from '../services/notificationService';
 import type {Notification} from '../services/notificationService';
+import {useNotificationPosition} from './useNotificationPosition';
 
 function readIds(key:string):string[]{
   try{const value:unknown=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(value)?value.filter((id):id is string=>typeof id==='string').slice(-1000):[];}catch{return [];}
 }
-export function useNotifications(){
+export function useNotifications(placement:'header'|'sidebar'='header'){
   const user=authService.getCurrentUser();
   const accountId:string=user?.IdTaiKhoan||'';
   const role:string=user?.VaiTro||'';
@@ -21,6 +22,8 @@ export function useNotifications(){
   useEffect(()=>{let active=true;queueMicrotask(()=>{if(active)setOpenKey(null);});return()=>{active=false;};},[panelKey]);
   const [now,setNow]=useState(Date.now);const refreshRef=useRef<()=>void>(()=>{});
   const containerRef=useRef<HTMLDivElement>(null);const buttonRef=useRef<HTMLButtonElement>(null);
+  const panelRef=useRef<HTMLElement>(null);
+  const panelPosition=useNotificationPosition(open,placement,buttonRef,panelRef);
   const notifications=data.accountId===accountId&&data.role===role?data.items:[];
   const readSet=new Set(read.key===key?read.ids:readIds(key));
   useEffect(()=>{
@@ -46,7 +49,7 @@ export function useNotifications(){
   useEffect(()=>{
     if(!open)return;
     const timer=window.setInterval(()=>setNow(Date.now()),30000);
-    const outside=(event:PointerEvent)=>{if(event.target instanceof Node&&!containerRef.current?.contains(event.target))setOpen(false);};
+    const outside=(event:PointerEvent)=>{if(event.target instanceof Node&&!containerRef.current?.contains(event.target)&&!panelRef.current?.contains(event.target))setOpen(false);};
     const escape=(event:KeyboardEvent)=>{if(event.key==='Escape'){setOpen(false);buttonRef.current?.focus();}};
     document.addEventListener('pointerdown',outside);document.addEventListener('keydown',escape);
     return()=>{window.clearInterval(timer);document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape);};
@@ -60,5 +63,5 @@ export function useNotifications(){
   const selectNotification=(item:Notification)=>{markAsRead(item.id);setOpen(false);navigate(item.link);};
   const toggleOpen=()=>{if(!open){setNow(Date.now());refreshRef.current();}setOpen(!open);};
   return {loggedIn:!!accountId,notifications,unreadCount:notifications.filter(item=>!readSet.has(item.id)).length,isRead:(id:string)=>readSet.has(id),
-    markAllAsRead,selectNotification,open,toggleOpen,now,loading,error,containerRef,buttonRef};
+    markAllAsRead,selectNotification,open,toggleOpen,now,loading,error,containerRef,buttonRef,panelRef,panelPosition};
 }

@@ -8,6 +8,7 @@ import { authService } from "../services/authService";
 import { appointmentService } from "../services/appointmentService";
 import { getCancellationErrorMessage } from "../utils/patientActionErrors";
 import {appointmentTabs,matchesAppointmentStatus} from '../utils/appointmentStatus';
+import {resolveProfileId} from '../utils/profileSelection';
 import type {AppointmentTab} from '../utils/appointmentStatus';
 
 interface ScheduleItem {
@@ -37,6 +38,7 @@ interface AppointmentItem {
 }
 
 export interface PatientProfile {
+  ProfileIds?: string[];
   IdHoSoBenhNhan: string;
   HoTen: string;
   LoaiThongTin: number;
@@ -78,6 +80,8 @@ export const usePatientBooking = () => {
   const bookingParams=new URLSearchParams(location.search);
   const preferredDoctor=bookingParams.get('doctorId')||'';
   const queryReason=bookingParams.get('reason')?.slice(0,255)||'';
+  const requestedProfileId=bookingParams.get('profileId');
+  useEffect(()=>{let active=true;const id=resolveProfileId(profiles,requestedProfileId);if(id)queueMicrotask(()=>{if(active)setSelectedProfile(id);});return()=>{active=false;};},[profiles,requestedProfileId]);
   useEffect(() => {
     const reason=queryReason||location.state?.defaultReason;
     if(reason)queueMicrotask(()=>setLiDoKham(reason));

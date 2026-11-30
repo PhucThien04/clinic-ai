@@ -10,7 +10,7 @@ const API = axios.create({
 // Đính kèm JWT Token vào request nếu có
 API.interceptors.request.use((config) => {
   const token = sessionStorage.getItem('token');
-  if (token && config.headers) {
+  if (token && !['null','undefined'].includes(token.trim()) && config.headers) {
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
