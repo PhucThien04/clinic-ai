@@ -1,4 +1,4 @@
-"""Tư vấn tham khảo: không chẩn đoán, kê đơn hoặc gửi dữ liệu người bệnh tới LLM."""
+"""Tư vấn tham khảo; triage gửi triệu chứng đã lọc định danh, chăm sóc chỉ gửi câu cố định."""
 import asyncio
 import json
 import re
@@ -10,6 +10,7 @@ from pydantic import Field
 
 from app.config import get_settings
 from app.schemas import Model, DISCLAIMER
+from app.services.triage_llm import analyze_triage
 
 
 class PublicService(Model):
@@ -78,12 +79,25 @@ async def triage(request: TriageRequest):
     scores = [(sum(word in normalize(service.TenDichVu) for word in words), service) for service in request.services]
     scores.sort(key=lambda item: -item[0])
     chosen = scores[0][1] if scores and scores[0][0] > 0 and not urgent else None
-    lines, used = await arrange_guidance(['Chuẩn bị danh sách thuốc đang dùng, bệnh nền và dị ứng để trao đổi với bác sĩ.',
-        'Ghi nhớ thời điểm khởi phát và yếu tố làm triệu chứng tăng hoặc giảm.', 'Không tự dùng kháng sinh hoặc thay đổi thuốc đang điều trị theo nội dung tư vấn này.'])
-    return {'summary': matches[0][2] if matches else 'Chưa đủ thông tin để nhận định; nên đặt lịch khám nha khoa trực tiếp.',
+    lines = ['Chuẩn bị danh sách thuốc đang dùng, bệnh nền và dị ứng để trao đổi với bác sĩ.',
+        'Ghi nhớ thời điểm khởi phát và yếu tố làm triệu chứng tăng hoặc giảm.', 'Không tự dùng kháng sinh hoặc thay đổi thuốc đang điều trị theo nội dung tư vấn này.']
+    result = {'summary': matches[0][2] if matches else 'Chưa đủ thông tin để nhận định; nên đặt lịch khám nha khoa trực tiếp.',
             'urgency': 'urgent' if urgent else 'routine',
             'warning': 'Có dấu hiệu cần đánh giá khẩn: hãy đến cơ sở cấp cứu ngay, không chờ đặt lịch trực tuyến.' if urgent else 'Nếu khó thở, khó nuốt, sưng lan mặt/cổ hoặc chảy máu không cầm, cần đi cấp cứu ngay.',
-            'service': chosen.model_dump() if chosen else None, 'preparation': lines, 'disclaimer': DISCLAIMER, 'llmUsed': used}
+            'service': chosen.model_dump() if chosen else None, 'preparation': lines, 'disclaimer': DISCLAIMER, 'llmUsed': False}
+    settings = get_settings()
+    reason = 'missing_api_key' if not settings.api_key else 'unsupported_provider' if settings.provider not in ('gemini', 'openai', 'openai-compatible') else 'missing_model' if not settings.model else None
+    # Không trì hoãn cảnh báo cấp cứu để chờ LLM.
+    if urgent:
+        reason = 'emergency_rules'
+    if reason is None:
+        analysis, reason = await analyze_triage(request.symptoms, [service.model_dump() for service in request.services], settings)
+        if analysis:
+            selected = next((service.model_dump() for service in request.services if service.IdDichVu == analysis.serviceId), None)
+            result.update(summary=analysis.summary, urgency=analysis.urgency, service=selected if analysis.urgency!='urgent' else None,
+                          preparation=analysis.preparation, warning=analysis.warning + ' ' + result['warning'], llmUsed=True)
+    result['metadata'] = {'llmUsed': result['llmUsed'], 'model': settings.model if result['llmUsed'] else None, 'fallbackReason': reason}
+    return result
 
 
 async def care_guide(request: CareRequest):

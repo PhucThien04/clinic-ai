@@ -9,21 +9,24 @@ import {formatServicePrice, getClinicDisplay} from '../../utils/clinicDisplay';
 export default function Home() {
   const home = useHome();
   const clinic = getClinicDisplay(home.clinicInfo);
-  return <div className="space-y-14 sm:space-y-16">
-    <section className="relative overflow-hidden rounded-3xl bg-linear-to-br from-blue-900 via-sky-800 to-sky-700 px-6 py-10 text-white shadow-xl shadow-sky-600/15 sm:p-10 lg:p-12">
+  return <div>
+    <section className="relative w-full overflow-hidden bg-linear-to-br from-[#041b3d] via-[#09326c] to-[#0d4a9e] text-white">
       <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-32 h-96 w-96 rounded-full border-40 border-white/5"/>
-      <div className="relative grid items-center gap-10 lg:grid-cols-[1.2fr_0.8fr]">
+      <div aria-hidden="true" className="pointer-events-none absolute left-0 top-12 h-80 w-80 rounded-full bg-sky-400/15 blur-3xl"/>
+      <div aria-hidden="true" className="pointer-events-none absolute right-20 top-12 h-64 w-64 rounded-full bg-amber-300/15 blur-3xl"/>
+      <div className={`relative mx-auto grid max-w-7xl items-center gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-[1.2fr_0.8fr] ${home.canBook?'xl:pr-48':''}`}>
         <div className="min-w-0">
-          <span className="mb-5 inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-xs font-semibold"><Heart size={15}/>Chăm sóc nụ cười, đồng hành cùng bạn</span>
+          <span className="mb-5 inline-flex items-center gap-2 rounded-full border border-amber-300/40 bg-amber-400/15 px-4 py-2 text-xs font-semibold text-amber-200"><Heart size={15}/>Chăm sóc nụ cười, đồng hành cùng bạn</span>
           <p className="mb-3 text-sm font-semibold tracking-wide text-sky-100">{clinic.name}</p>
-          <h1 className="max-w-2xl text-3xl font-extrabold leading-tight sm:text-4xl lg:text-5xl">Chăm sóc nụ cười.<br/><span className="text-teal-200">Đồng hành từng bước.</span></h1>
+          <h1 className="max-w-2xl text-3xl font-extrabold leading-tight sm:text-4xl lg:text-5xl">Chăm sóc nụ cười.<br/><span className="text-amber-300">Đồng hành từng bước.</span></h1>
           <p className="mt-5 max-w-xl text-base leading-7 text-sky-50">{clinic.description}</p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            {home.canBook && <button type="button" onClick={() => home.handleBooking()} className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-6 py-3 font-bold text-sky-600 shadow-sm transition hover:-translate-y-0.5 hover:bg-sky-50"><CalendarDays size={19}/>Đặt lịch khám ngay</button>}
+            <button type="button" onClick={() => home.handleBooking()} className="inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 px-6 py-3 font-bold text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-red-700"><CalendarDays size={19}/>{home.canBook?'Đặt lịch hẹn ngay':'Vào không gian làm việc'}</button>
             <Link to="/dich-vu" className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/10 px-6 py-3 font-semibold text-white transition hover:bg-white/20">Khám phá dịch vụ<ArrowRight size={18}/></Link>
           </div>
         </div>
         <div className="min-w-0 rounded-2xl border border-white/20 bg-white/10 p-6 backdrop-blur-sm">
+          <div className="mb-8 flex flex-col items-center gap-4 text-center"><span className="flex h-20 w-20 rotate-45 items-center justify-center rounded-2xl border border-amber-300/60 bg-amber-300/10 shadow-lg shadow-amber-300/10"><ShieldCheck size={44} className="-rotate-45 text-amber-300"/></span><p className="mt-2 text-lg font-bold text-amber-200">{clinic.name}</p></div>
           <div className="mb-6 flex items-center gap-3"><span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white text-sky-600"><PhoneCall size={23}/></span><div className="min-w-0"><p className="text-sm text-sky-100">Liên hệ phòng khám</p><a href={clinic.phoneHref} className="break-words text-2xl font-bold text-white">{clinic.phone}</a></div></div>
           <div className="space-y-4 border-t border-white/20 pt-5 text-sm">
             <p className="flex items-start gap-3"><Clock size={18} className="shrink-0"/><span><span className="block text-sky-100">Giờ làm việc</span><strong className="mt-1 block text-base">{clinic.hours}</strong></span></p>
@@ -34,6 +37,7 @@ export default function Home() {
       </div>
     </section>
 
+    <div className={`mx-auto max-w-7xl space-y-14 px-4 py-12 sm:space-y-16 sm:px-6 sm:py-16 ${home.canBook?'xl:pr-48':''}`}>
     {home.error && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{home.error} Bạn vẫn có thể liên hệ phòng khám để được hỗ trợ.</p>}
 
     <section className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8"><div className="mb-6"><p className="text-xs font-bold uppercase tracking-widest text-sky-700">Chủ động trong mỗi lần thăm khám</p><h2 className="mt-2 text-2xl font-bold text-blue-900">Trải nghiệm chăm sóc dành cho bạn</h2></div>
@@ -73,5 +77,6 @@ export default function Home() {
         return <PublicEventCard key={event.IdSuKien} event={event} timeLabel={start && end ? `Từ ${start} đến ${end}` : start ? `Từ ${start}` : end ? `Đến ${end}` : 'Liên hệ để biết thời gian áp dụng'} actionLabel={home.canBook ? 'Nhận ưu đãi ngay' : 'Xem sự kiện'} onAction={() => home.handleEvent(event.TieuDe)}/>;
       })}</div>
     </section>}
+    </div>
   </div>;
 }

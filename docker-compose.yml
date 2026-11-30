@@ -30,8 +30,10 @@ services:
         required: false
     environment:
       WATCHFILES_FORCE_POLLING: "true"
+      AI_CONFIG_FILE: /run/clinic-ai-config/.env
     volumes:
       - ./ai-service/app:/app/app
+      - ./ai-service:/run/clinic-ai-config:ro
 
   backend:
     build: ./backend

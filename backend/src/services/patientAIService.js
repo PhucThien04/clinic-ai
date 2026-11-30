@@ -19,6 +19,11 @@ async function callAssistant(path, payload) {
     if (!Array.isArray(lines) || !lines.length || lines.length > 20 || lines.some(line => typeof line !== 'string' || !line.trim() || line.length > 2000) ||
         typeof data.warning !== 'string' || data.warning.length > 3000 || typeof data.disclaimer !== 'string' || data.disclaimer.length > 1000 || typeof data.llmUsed !== 'boolean') throw new Error('contract');
     if (path === 'triage' && (typeof data.summary !== 'string' || data.summary.length > 3000 || !['urgent', 'routine'].includes(data.urgency))) throw new Error('contract');
+    if(path==='triage'){
+      if(data.metadata&&(data.metadata.llmUsed!==data.llmUsed||(data.metadata.model!==null&&(typeof data.metadata.model!=='string'||data.metadata.model.length>200))||
+        (data.metadata.fallbackReason!==null&&(typeof data.metadata.fallbackReason!=='string'||data.metadata.fallbackReason.length>100))))throw new Error('metadata');
+      data.metadata=data.metadata||{llmUsed:data.llmUsed,model:null,fallbackReason:data.llmUsed?null:'unknown'};
+    }
     return data;
   } catch { fail(502, 'Trợ lý hiện chưa khả dụng. Vui lòng liên hệ phòng khám để được hỗ trợ.'); }
 }
