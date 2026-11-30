@@ -16,7 +16,7 @@ export const formatDate = (dateStr?: string) => {
 };
 
 export const getClinicTimestamp = (date: string, time: string) =>
-  Date.parse(`${date}T${time}+07:00`);
+  Date.parse(`${date.split('T')[0]}T${time}+07:00`);
 
 const formatNotificationDateTime = (timestamp: string) => {
   const date=new Date(timestamp);

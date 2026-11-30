@@ -1,5 +1,6 @@
+import type {FormEvent} from 'react';
 import {getApiErrorMessage} from '../utils/apiErrors';
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { isAxiosError } from "axios";
 import { patientService } from "../services/patientService";
@@ -7,21 +8,15 @@ import { getClinicTimestamp } from "../utils/dateUtils";
 import { authService } from "../services/authService";
 import { appointmentService } from "../services/appointmentService";
 import { getCancellationErrorMessage } from "../utils/patientActionErrors";
-import {appointmentTabs,matchesAppointmentStatus} from '../utils/appointmentStatus';
+import {appointmentTabs,matchesAppointmentStatus,appointmentTiming,CANCELLATION_CUTOFF_MS,cancellationCutoffMessage} from '../utils/appointmentStatus';
 import {resolveProfileId} from '../utils/profileSelection';
 import type {AppointmentTab} from '../utils/appointmentStatus';
 
-interface ScheduleItem {
-  IdBacSi?: string;
-  IdLichLamViec: string;
-  TenBacSi: string;
-  TenPhongKham: string;
-  NgayLamViec: string;
-  GioBatDau: string;
-  GioKetThuc: string;
-  TrangThai: string;
-  GhiChu?: string;
-}
+import {clinicService} from '../services/clinicService';
+import type {ServiceItem} from '../services/clinicService';
+import {availableBookingSchedules,filterBookingSchedules,serviceBookingReason} from '../utils/bookingFilters';
+import type {BookingSchedule as ScheduleItem} from '../utils/bookingFilters';
+import {normalizeClinicalSearch,getVietnamToday} from '../utils/clinicalExamUtils';
 
 interface AppointmentItem {
   IdChiTietLD: string;
@@ -57,6 +52,10 @@ export const usePatientBooking = () => {
     new Set(),
   );
 
+  const [services,setServices]=useState<ServiceItem[]>([]);
+  const [doctorSearch,setDoctorSearch]=useState('');
+  const [serviceFilter,setServiceFilter]=useState('');
+  const autoReason=useRef('');
   const [selectedDate, setSelectedDate] = useState<string>("");
   const [selectedScheduleId, setSelectedScheduleId] = useState<string>("");
   const [selectedProfile, setSelectedProfile] = useState<string>("");
@@ -80,24 +79,28 @@ export const usePatientBooking = () => {
   const bookingParams=new URLSearchParams(location.search);
   const preferredDoctor=bookingParams.get('doctorId')||'';
   const queryReason=bookingParams.get('reason')?.slice(0,255)||'';
+  const incomingReason=queryReason||location.state?.defaultReason;
   const requestedProfileId=bookingParams.get('profileId');
   useEffect(()=>{let active=true;const id=resolveProfileId(profiles,requestedProfileId);if(id)queueMicrotask(()=>{if(active)setSelectedProfile(id);});return()=>{active=false;};},[profiles,requestedProfileId]);
   useEffect(() => {
-    const reason=queryReason||location.state?.defaultReason;
-    if(reason)queueMicrotask(()=>setLiDoKham(reason));
-  }, [location.state,queryReason]);
+    let active=true;
+    if(incomingReason)queueMicrotask(()=>{if(active)setLiDoKham(incomingReason);});
+    return()=>{active=false;};
+  }, [incomingReason]);
 
   const currentUserId=currentUser?.IdTaiKhoan as string|undefined;
   const fetchData = useCallback(async () => {
     if (!currentUserId) return;
     try {
-      const [resSched, resApt, resProf, resAllApt] = await Promise.all([
+      const [resSched, resApt, resProf, resAllApt, resServices] = await Promise.all([
         appointmentService.getSchedules(),
         appointmentService.getAppointments(),
         patientService.getProfiles(),
         appointmentService.getOccupiedSchedules(),
+        clinicService.getServices(),
       ]);
 
+      setServices(resServices.data||[]);
       setSchedules(resSched.data || []);
       setAppointments(resApt.data || []);
 
@@ -121,65 +124,37 @@ export const usePatientBooking = () => {
       setProfiles(profData);
       setSelectedProfile(previous=>previous||profData[0]?.IdHoSoBenhNhan||'');
     } catch (err) {
-      console.error("Lỗi đồng bộ dữ liệu đặt lịch:", err);
+      setStatus({type:'error',msg:getApiErrorMessage(err,'Không thể tải dữ liệu đặt lịch. Vui lòng thử lại.')});
     }
   },[currentUserId]);
 
   useEffect(() => {let active=true;queueMicrotask(()=>{if(active)void fetchData();});return()=>{active=false;};}, [fetchData]);
 
-  const filterKeyword = useMemo(() => {
-    if (
-      liDoKham &&
-      (liDoKham.startsWith("Đăng ký dịch vụ:") ||
-        liDoKham.startsWith("Tham gia sự kiện:"))
-    ) {
-      return liDoKham
-        .replace(/^(Đăng ký dịch vụ:|Tham gia sự kiện:)\s*/i, "")
-        .trim()
-        .toLowerCase();
-    }
-    return "";
-  }, [liDoKham]);
-
   const [now,setNow]=useState(Date.now);
-  useEffect(()=>{const timer=window.setInterval(()=>setNow(Date.now()),30000);return()=>window.clearInterval(timer);},[]);
-  const relevantSchedules = useMemo(() => {
-    const activeSchedules = schedules.filter(s => (!preferredDoctor||s.IdBacSi===preferredDoctor)&&s.TrangThai === 'Hoạt động'
-      && getClinicTimestamp(s.NgayLamViec, s.GioBatDau) > now);
-    if (!filterKeyword) return activeSchedules;
-    return activeSchedules.filter((s) => {
-      const note = (s.GhiChu || "").toLowerCase();
-      const cleanNote = note
-        .replace(/^(sự kiện:|chuyên sâu:|dịch vụ:)\s*/i, "")
-        .trim();
-      return (
-        note.includes(filterKeyword) ||
-        (cleanNote.length > 4 && filterKeyword.includes(cleanNote))
-      );
-    });
-  }, [schedules, filterKeyword,now,preferredDoctor]);
+  useEffect(()=>{const timer=window.setInterval(()=>setNow(Date.now()),1000);return()=>window.clearInterval(timer);},[]);
+  const availableSchedules=useMemo(()=>availableBookingSchedules(schedules,bookedScheduleIds,now),[schedules,bookedScheduleIds,now]);
+  const doctors=Array.from(new Map(availableSchedules.filter(row=>row.IdBacSi).map(row=>[row.IdBacSi!,{id:row.IdBacSi!,name:row.TenBacSi}])).values());
+  const relevantSchedules=useMemo(()=>filterBookingSchedules(availableSchedules,preferredDoctor,doctorSearch,serviceFilter),[availableSchedules,preferredDoctor,doctorSearch,serviceFilter]);
+  const availableDates=Array.from(new Set(relevantSchedules.map(row=>row.NgayLamViec.split('T')[0]))).sort();
+  const effectiveDate=availableDates.includes(selectedDate)?selectedDate:'';
+  const filteredSchedules=relevantSchedules.filter(row=>!effectiveDate||row.NgayLamViec.split('T')[0]===effectiveDate);
+  const effectiveScheduleId=filteredSchedules.some(row=>row.IdLichLamViec===selectedScheduleId)?selectedScheduleId:'';
+  const changeDoctor=(id:string)=>{
+    const params=new URLSearchParams(location.search);if(id)params.set('doctorId',id);else params.delete('doctorId');
+    setSelectedScheduleId('');navigate({pathname:location.pathname,search:params.toString()},{replace:true,state:location.state});
+  };
+  const changeServiceFilter=(value:string)=>{
+    setServiceFilter(value);setSelectedScheduleId('');
+    const selected=services.find(row=>normalizeClinicalSearch(row.TenDichVu)===normalizeClinicalSearch(value));
+    const reason=selected?serviceBookingReason(liDoKham,autoReason.current,selected.TenDichVu):null;
+    if(reason!==null){autoReason.current=reason;setLiDoKham(reason);}
+  };
+  const resetFilters=()=>{setSelectedDate('');setDoctorSearch('');setServiceFilter('');setSelectedScheduleId('');changeDoctor('');};
+  const selectDate=(date:string)=>{setSelectedDate(date);setSelectedScheduleId('');};
 
-  const availableDates = useMemo(() => {
-    return Array.from(
-      new Set(
-        relevantSchedules.map((s) =>
-          s.NgayLamViec ? s.NgayLamViec.split("T")[0] : "",
-        ),
-      ),
-    )
-      .filter(Boolean)
-      .sort();
-  }, [relevantSchedules]);
-
-  const effectiveDate=availableDates.includes(selectedDate)?selectedDate:availableDates[0]||'';
-
-  const filteredSchedules = relevantSchedules.filter((s) =>
-    s.NgayLamViec.startsWith(effectiveDate),
-  );
-
-  const handleBooking = async (e: React.FormEvent) => {
+  const handleBooking = async (e: FormEvent) => {
     e.preventDefault();
-    if (!selectedScheduleId || !selectedProfile) {
+    if (!effectiveScheduleId || !selectedProfile) {
       setStatus({
         type: "error",
         msg: "Vui lòng chọn ca khám và hồ sơ bệnh nhân!",
@@ -193,7 +168,7 @@ export const usePatientBooking = () => {
     try {
       await appointmentService.createAppointment({
         IdHoSoBenhNhan: selectedProfile,
-        IdLichLamViec: selectedScheduleId,
+        IdLichLamViec: effectiveScheduleId,
         LiDoKham: liDoKham,
       });
 
@@ -210,15 +185,14 @@ export const usePatientBooking = () => {
     }
   };
 
-  const canEditAppointment = (appointment: AppointmentItem) =>
-    ['Đã đặt', 'Chờ duyệt'].includes(appointment.TrangThai)
-    && getClinicTimestamp(appointment.NgayLamViec, appointment.GioBatDau) - now >= 6 * 60 * 60 * 1000;
+  const canEditAppointment=(appointment:AppointmentItem)=>appointmentTiming(appointment,now).canModify;
 
   const editSchedules = schedules.filter(schedule => schedule.TrangThai === 'Hoạt động'
-    && getClinicTimestamp(schedule.NgayLamViec, schedule.GioBatDau) - now >= 6 * 60 * 60 * 1000
+    && getClinicTimestamp(schedule.NgayLamViec, schedule.GioBatDau) - now >= CANCELLATION_CUTOFF_MS
     && (!bookedScheduleIds.has(schedule.IdLichLamViec) || schedule.IdLichLamViec === editingAppointment?.IdLichLamViec));
 
   const openEditAppointment = (appointment: AppointmentItem) => {
+    if(!appointmentTiming(appointment,Date.now()).canModify)return;
     setEditingAppointment(appointment);
     setEditScheduleId(appointment.IdLichLamViec || '');
     setEditReason(appointment.LiDoKham || '');
@@ -227,9 +201,10 @@ export const usePatientBooking = () => {
 
   const closeEditAppointment = () => { if (!loading) setEditingAppointment(null); };
 
-  const saveAppointment = async (event: React.FormEvent) => {
+  const saveAppointment = async (event: FormEvent) => {
     event.preventDefault();
     if (!editingAppointment || !editScheduleId) return;
+    if(!appointmentTiming(editingAppointment,Date.now()).canModify){setEditError(cancellationCutoffMessage);return;}
     setLoading(true);
     setEditError('');
     try {
@@ -249,6 +224,8 @@ export const usePatientBooking = () => {
   };
 
   const cancelAppointment = async (idChiTietLD: string) => {
+    const appointment=appointments.find(row=>row.IdChiTietLD===idChiTietLD);
+    if(!appointment||!appointmentTiming(appointment,Date.now()).canModify){setCancelStatus({id:idChiTietLD,type:'error',msg:cancellationCutoffMessage});return;}
     if (
       !window.confirm(
         "Bạn có chắc chắn muốn hủy lịch hẹn này không? (Lưu ý: Chỉ cho phép hủy trước 6 tiếng)",
@@ -284,24 +261,27 @@ export const usePatientBooking = () => {
   };
 
   const [appointmentTab,setAppointmentTab]=useState<AppointmentTab>('all');
-  const appointmentStatusTabs=useMemo(()=>appointmentTabs.map(tab=>({...tab,count:appointments.filter(appointment=>matchesAppointmentStatus(appointment.TrangThai,tab.value)).length})),[appointments]);
-  const filteredAppointments=useMemo(()=>appointments.filter(appointment=>matchesAppointmentStatus(appointment.TrangThai,appointmentTab)),[appointments,appointmentTab]);
+  const appointmentStatusTabs=useMemo(()=>appointmentTabs.map(tab=>({...tab,count:appointments.filter(appointment=>matchesAppointmentStatus(appointment,tab.value,now)).length})),[appointments,now]);
+  const filteredAppointments=useMemo(()=>appointments.filter(appointment=>matchesAppointmentStatus(appointment,appointmentTab,now)),[appointments,appointmentTab,now]);
   return {
-    preferredDoctor,clearDoctorPreference:()=>{const params=new URLSearchParams(location.search);params.delete('doctorId');navigate({pathname:location.pathname,search:params.toString()},{replace:true,state:location.state});},
+    preferredDoctor,clearDoctorPreference:()=>changeDoctor(''),changeDoctor,doctorSearch,setDoctorSearch:(value:string)=>{setDoctorSearch(value);setSelectedScheduleId('');},doctors,services,serviceFilter,changeServiceFilter,
+    resetFilters,hasFilters:!!(effectiveDate||preferredDoctor||doctorSearch||serviceFilter),
+    serviceFilterEmpty:!!serviceFilter&&!relevantSchedules.length,today:getVietnamToday(),
+    getAppointmentTiming:(appointment:AppointmentItem)=>appointmentTiming(appointment,now),
     appointmentTab,setAppointmentTab,appointmentStatusTabs,filteredAppointments,
     profiles,
     availableDates,
     filteredSchedules,
     bookedScheduleIds,
     selectedDate:effectiveDate,
-    setSelectedDate,
-    selectedScheduleId,
+    setSelectedDate:selectDate,
+    selectedScheduleId:effectiveScheduleId,
     setSelectedScheduleId,
     selectedProfile,
     setSelectedProfile,
     liDoKham,
     setLiDoKham,
-    filterKeyword,
+    filterKeyword:serviceFilter,
     status,
     loading,
     handleBooking,

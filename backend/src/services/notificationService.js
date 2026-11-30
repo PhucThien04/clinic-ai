@@ -1,5 +1,6 @@
 const pool = require('../config/db');
 const { fail } = require('../utils/managementUtils');
+const {getCancellationReminders}=require('./cancellationReminderService');
 const today = "(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Ho_Chi_Minh')::date";
 const vitals = ['NhietDo','HuyetApTamThu','HuyetApTamTruong','NhipTim','NhipTho','CanNang','ChieuCao'];
 const iso=expression=>`TO_CHAR(${expression},'YYYY-MM-DD"T"HH24:MI:SS.US')||'+07:00'`;
@@ -55,6 +56,7 @@ exports.getNotifications = async user => {
     for(const row of rows)add(`schedule:${row.Id}:${row.Status}`,'Ca làm việc hôm nay',`${row.Time} · ${row.Status}`,'info','schedule','/staff',row.Timestamp);
   }
   if(role==='Bệnh nhân'){
+    notifications.push(...await getCancellationReminders(user.IdTaiKhoan));
     const reminders=(await pool.query(`SELECT DISTINCT ON (h.LoaiThongTin,COALESCE(nt.HoTen,''),COALESCE(nt.MoiQuanHe,''))
       c.IdChiTietLD AS "Id",h.IdHoSoBenhNhan AS "ProfileId",c.LiDoKham AS "Reason",l.IdBacSi AS "DoctorId",bs.HoTen AS "Doctor",h.LoaiThongTin AS "Kind",
       ${iso('GREATEST(d.ThoiDiemCapNhat,h.ThoiDiemCapNhat)')} AS "Timestamp",
