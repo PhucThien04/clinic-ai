@@ -12,7 +12,7 @@ async function rejectAIResponse(response){
         finally{reader.releaseLock();}
         if(size<=2048){
           const detail=JSON.parse(Buffer.concat(parts).toString('utf8')).detail;
-          const safe502=/^Không thể nhận phản hồi hợp lệ từ nhà cung cấp AI(?: \((?:HTTP [45][0-9]{2}|timeout|invalid_response|connection_error)\))?\.$/;
+          const safe502=/^Không thể nhận phản hồi hợp lệ từ nhà cung cấp AI(?: \((?:HTTP [45][0-9]{2}(?: - [A-Z0-9_]{1,40})?|timeout|invalid_response|connection_error)\))?\.$/;
           if(typeof detail==='string'&&((status===502&&safe502.test(detail))||(status===503&&detail===messages[503])))message=detail;
         }
       }catch{/* Không chuyển tiếp body lỗi hoặc dữ liệu không hợp lệ. */}

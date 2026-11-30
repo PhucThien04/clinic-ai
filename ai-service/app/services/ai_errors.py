@@ -1,6 +1,7 @@
 from fastapi import HTTPException
 import httpx
 from app.config import GOOGLE_PROVIDERS
+from app.services.provider_utils import safe_http_reason
 
 
 def require_provider(settings):
@@ -11,7 +12,7 @@ def require_provider(settings):
 def provider_error(error=None):
     reason='invalid_response'
     if isinstance(error,httpx.HTTPStatusError):
-        reason=f'HTTP {error.response.status_code}'
+        reason=safe_http_reason(error)
     elif isinstance(error,(httpx.TimeoutException,TimeoutError)):
         reason='timeout'
     elif isinstance(error,httpx.RequestError):

@@ -7,6 +7,8 @@ import {getActorWorkspace} from '../utils/managementConfig';
 import {bookingLink,loginForBooking} from '../utils/bookingIntent';
 import {selectHomeServices} from '../utils/homeServices';
 
+const HERO_EVENT_BANNER_LIMIT = 5;
+
 export function useHome({rotateEvents=false}:{rotateEvents?:boolean}={}) {
   const clinic = useClinic();
   const user = useCurrentUser();
@@ -15,7 +17,8 @@ export function useHome({rotateEvents=false}:{rotateEvents?:boolean}={}) {
   const [eventIndex,setEventIndex]=useState(0);
   const [eventHovered,setEventHovered]=useState(false);
   const [eventFocused,setEventFocused]=useState(false);
-  const eventCount=clinic.events.length;
+  const bannerEvents=clinic.events.slice(0,HERO_EVENT_BANNER_LIMIT);
+  const eventCount=bannerEvents.length;
   const currentEventIndex=Math.min(eventIndex,Math.max(0,eventCount-1));
   useEffect(()=>{
     if(!rotateEvents||eventCount<2||eventHovered||eventFocused)return;
@@ -23,7 +26,7 @@ export function useHome({rotateEvents=false}:{rotateEvents?:boolean}={}) {
     return()=>window.clearInterval(timer);
   },[rotateEvents,eventCount,eventHovered,eventFocused,currentEventIndex]);
   const eventBanner={
-    event:clinic.events[currentEventIndex],index:currentEventIndex,total:eventCount,
+    event:bannerEvents[currentEventIndex],index:currentEventIndex,total:eventCount,
     previous:()=>setEventIndex((currentEventIndex-1+eventCount)%eventCount),
     next:()=>setEventIndex((currentEventIndex+1)%eventCount),
     select:(index:number)=>setEventIndex(Math.max(0,Math.min(eventCount-1,index))),
