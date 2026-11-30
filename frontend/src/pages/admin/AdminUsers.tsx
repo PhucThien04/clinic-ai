@@ -26,7 +26,7 @@ export default function AdminUsers(){
     </div>
     <section className="w-full overflow-x-auto rounded-xl border border-slate-200 bg-white p-4">
       <table className="w-full text-left text-sm"><thead className="border-b border-slate-200 text-slate-500"><tr><th className="p-3">Người dùng</th><th className="p-3">Liên hệ</th><th className="p-3">Vai trò / Trạng thái</th><th className="p-3">Thao tác</th></tr></thead>
-        <tbody>{admin.pagination.items.map(user=><tr key={user.IdTaiKhoan} className="border-b border-slate-100 align-top">
+        <tbody>{admin.pagination.items.map(user=><tr key={user.IdTaiKhoan} data-notification-target={user.IdTaiKhoan} className={`border-b border-slate-100 align-top ${admin.notification.className(user.IdTaiKhoan)}`}>
           <td className="p-3"><div className="flex items-center gap-3"><UserAvatar src={user.AnhDaiDien} name={user.HoTen}/><div><strong>{user.HoTen}</strong><p className="mt-1 text-xs text-slate-500">{user.TenTaiKhoan} · {user.IdTaiKhoan}</p></div></div></td>
           <td className="p-3">{user.SoDienThoai}<p className="mt-1 text-xs text-slate-500">{user.Email||'Chưa có email'}</p></td>
           <td className="p-3">{user.VaiTro}<p className={`mt-1 text-xs font-semibold ${user.TrangThai==='Khóa'?'text-amber-800':'text-teal-700'}`}>{user.TrangThai}</p></td>

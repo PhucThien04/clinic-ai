@@ -115,7 +115,7 @@ export default function PatientAppointments(): React.JSX.Element {
 
           <div>
             <label className="block text-[13px] font-semibold text-slate-700 mb-2">
-              Khung Giờ Trực {filterKeyword ? "Dành Riêng" : ""}:
+              Khung giờ trực ngày {formatDate(booking.selectedDate)} {filterKeyword ? "· Theo dịch vụ" : ""}:
             </label>
             {filteredSchedules.length === 0 ? (
               <div className="p-5 text-center bg-slate-50 rounded-lg text-slate-500">
@@ -198,7 +198,8 @@ export default function PatientAppointments(): React.JSX.Element {
                 return (
                   <div
                     key={apt.IdChiTietLD}
-                    className={"rounded-xl border border-slate-200 bg-white p-5 shadow-sm border-l-4 border-l-sky-600 flex flex-col gap-2.5" + " " + (apt.TrangThai === "Đã hủy" ? "opacity-60!" : "opacity-100!")}
+                    data-notification-target={apt.IdChiTietLD}
+                    className={booking.notification.className(apt.IdChiTietLD)+" "+"rounded-xl border border-slate-200 bg-white p-5 shadow-sm border-l-4 border-l-sky-600 flex flex-col gap-2.5" + " " + (apt.TrangThai === "Đã hủy" ? "opacity-60!" : "opacity-100!")}
 
                   >
                     <div className="flex justify-between items-center">

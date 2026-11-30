@@ -1,3 +1,4 @@
+const {notificationLink}=require('../utils/notificationLinks');
 const pool=require('../config/db');
 
 function buildCancellationReminder(row){
@@ -8,7 +9,7 @@ function buildCancellationReminder(row){
     title:expired?'Lịch hẹn đã quá hạn tự hủy/đổi':'Sắp hết hạn hủy/đổi lịch khám',
     message:`${row.Name||'Bệnh nhân'} · ${row.Day} ${row.Time}. ${expired?'Không thể hủy/đổi trực tuyến lúc này. Vui lòng liên hệ phòng khám để được hỗ trợ.':'Chỉ được hủy/đổi trước giờ khám ít nhất 6 tiếng. Vui lòng kiểm tra lịch và liên hệ phòng khám nếu cần hỗ trợ.'}`,
     type:'warning',category:'appointment',priority:4,
-    link:`/patient-appointments?profileId=${encodeURIComponent(row.ProfileId.trim())}`,timestamp:row.Timestamp};
+    link:notificationLink('/patient-appointments',{profileId:row.ProfileId,appointmentId:row.Id}),timestamp:row.Timestamp};
 }
 
 async function getCancellationReminders(accountId){

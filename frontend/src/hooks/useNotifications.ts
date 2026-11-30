@@ -60,7 +60,7 @@ export function useNotifications(placement:'header'|'sidebar'='header'){
   };
   const markAsRead=(id:string)=>markRead([id]);
   const markAllAsRead=()=>markRead(notifications.map(item=>item.id));
-  const selectNotification=(item:Notification)=>{markAsRead(item.id);setOpen(false);navigate(item.link);};
+  const selectNotification=(item:Notification)=>{markAsRead(item.id);setOpen(false);navigate(item.link,{state:{highlightAt:Date.now()}});};
   const toggleOpen=()=>{if(!open){setNow(Date.now());refreshRef.current();}setOpen(!open);};
   return {loggedIn:!!accountId,notifications,unreadCount:notifications.filter(item=>!readSet.has(item.id)).length,isRead:(id:string)=>readSet.has(id),
     markAllAsRead,selectNotification,open,toggleOpen,now,loading,error,containerRef,buttonRef,panelRef,panelPosition};

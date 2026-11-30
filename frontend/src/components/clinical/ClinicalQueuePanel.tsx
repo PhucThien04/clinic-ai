@@ -41,10 +41,10 @@ export function ClinicalQueuePanel({ state, selectedId, busy, onSelect }: Props)
     <div className="max-h-[60vh] space-y-3 overflow-y-auto">
       {!state.loadingQueue && !state.queueError && !state.filteredQueue.length
         && <p className="py-6 text-center text-sm text-slate-500">Không có lịch khám phù hợp.</p>}
-      {state.filteredQueue.map(item => <button key={item.IdChiTietLD} type="button"
+      {state.filteredQueue.map(item => <button key={item.IdChiTietLD} data-notification-target={item.IdChiTietLD} type="button"
         disabled={busy || state.loadingQueue} onClick={() => onSelect(item.IdHoSoBenhNhan)}
         aria-pressed={item.IdHoSoBenhNhan === selectedId}
-        className={`w-full rounded-lg border p-3 text-left transition disabled:opacity-50 ${item.IdHoSoBenhNhan === selectedId ? 'border-sky-600 bg-sky-50' : 'border-slate-200 hover:border-sky-400'}`}>
+        className={`${state.notification.className(item.IdChiTietLD)} w-full rounded-lg border p-3 text-left transition disabled:opacity-50 ${item.IdHoSoBenhNhan === selectedId ? 'border-sky-600 bg-sky-50' : 'border-slate-200 hover:border-sky-400'}`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <strong className="text-sm text-slate-900">{item.TenBenhNhan || 'Chưa có tên'}</strong>
           <span className={`rounded-full px-2 py-1 text-[11px] font-semibold ${item.TrangThaiLich === 'Hoàn thành' ? 'bg-teal-50 text-teal-700' : item.DaDoSinhHieu ? 'bg-sky-100 text-sky-700' : 'bg-amber-50 text-amber-800'}`}>

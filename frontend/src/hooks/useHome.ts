@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react';
 import type {FocusEvent} from 'react';
-import {useNavigate} from 'react-router-dom';
+import {useNavigate,useLocation} from 'react-router-dom';
 import {useClinic} from './useClinic';
 import {useCurrentUser} from './useCurrentUser';
 import {getActorWorkspace} from '../utils/managementConfig';
@@ -10,7 +10,8 @@ import {selectHomeServices} from '../utils/homeServices';
 const HERO_EVENT_BANNER_LIMIT = 5;
 
 export function useHome({rotateEvents=false}:{rotateEvents?:boolean}={}) {
-  const clinic = useClinic();
+  const location=useLocation();
+  const clinic = useClinic(location.state?.highlightAt?location.key:'');
   const user = useCurrentUser();
   const navigate = useNavigate();
   const [serviceIndex, setServiceIndex] = useState(0);

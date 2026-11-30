@@ -17,6 +17,10 @@ export function serviceBookingReason(currentReason:string,lastAutoReason:string,
   return !currentReason.trim()||currentReason===lastAutoReason?`Đăng ký dịch vụ: ${serviceName}`.slice(0,255):null;
 }
 
+export function bookingSchedulesForDate(schedules:BookingSchedule[],date:string) {
+  return schedules.filter(row=>row.NgayLamViec.split('T')[0]===date);
+}
+
 export function calendarMonthDays(month:string) {
   const [year,number]=month.split('-').map(Number);
   const start=new Date(Date.UTC(year,number-1,1));

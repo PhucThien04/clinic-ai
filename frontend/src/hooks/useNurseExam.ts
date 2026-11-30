@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useClinicalQueue } from './useClinicalQueue';
 import { useClinicalPatient } from './useClinicalPatient';
+import {useClinicalNotificationSelection} from './useClinicalNotificationSelection';
 import { updateClinicalVitals } from '../services/examinationService';
 import { clinicalError, emptyVitals, recordToVitals, vitalsToPayload } from '../utils/clinicalExamUtils';
 import type { VitalsForm } from '../utils/clinicalExamUtils';
@@ -44,6 +45,7 @@ export function useNurseExam() {
   };
   const canSave = !!patient.patientRecord?.IdChiTietLD
     && ['Đã xác nhận', 'Đang khám'].includes(patient.patientRecord.TrangThaiLich || '');
+  useClinicalNotificationSelection(clinicalQueue,selectPatient);
   return { ...clinicalQueue, ...patient, vitals, setVitals, saving, saveError, saveMessage, canSave,
     selectPatient, handleSubmitVitals, handleClosePatient };
 }

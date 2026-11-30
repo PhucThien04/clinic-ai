@@ -1,11 +1,14 @@
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
+import {useLocation} from 'react-router-dom';
 import type {FormEvent} from 'react';
 import {staffService} from '../services/staffService';
 import type {ManagedAppointment,WorkSchedule,ScheduleResources,SchedulePayload} from '../services/staffService';
 import {clinicalError,getVietnamToday,normalizeClinicalSearch} from '../utils/clinicalExamUtils';
 import {useManagementAction} from './useManagementAction';
+import {useNotificationHighlight} from './useNotificationHighlight';
 const emptySchedule:SchedulePayload={IdBacSi:'',IdPhongKham:'',NgayLamViec:getVietnamToday(),GioBatDau:'08:00',GioKetThuc:'08:30',TrangThai:'Hoạt động',GhiChu:''};
 export function useStaffWorkspace(){
+  const location=useLocation();
   const requestId=useRef(0);
   const action=useManagementAction();const {setError}=action;const [tab,setTab]=useState('appointments');
   const [date,setDate]=useState('');const [status,setStatus]=useState('');const [search,setSearch]=useState('');
@@ -19,13 +22,26 @@ export function useStaffWorkspace(){
     setAppointments(appointments);setSchedules(schedules);setResources(resources);setError('');
   }catch(error){if(current===requestId.current)setError(clinicalError(error));}finally{if(current===requestId.current)setLoading(false);}},[date,status,setError]);
   const invalidate=useCallback(()=>{requestId.current++;},[]);
-  useEffect(()=>{let active=true;queueMicrotask(()=>{if(active)void load();});return()=>{active=false;invalidate();};},[load,invalidate]);
+  useEffect(()=>{let active=true;queueMicrotask(()=>{if(active)void load();});return()=>{active=false;invalidate();};},[load,invalidate,location.key]);
   const keyword=normalizeClinicalSearch(search);
   const filteredAppointments=useMemo(()=>appointments.filter(row=>normalizeClinicalSearch(`${row.TenBenhNhan||''} ${row.IdHoSoBenhNhan} ${row.SoDienThoai||''}`).includes(keyword))
     .sort((a,b)=>Number(b.TrangThai==='Đã đặt')-Number(a.TrangThai==='Đã đặt')||`${a.NgayLamViec} ${a.GioBatDau}`.localeCompare(`${b.NgayLamViec} ${b.GioBatDau}`)),[appointments,keyword]);
   const availableScheduleDates=useMemo(()=>Array.from(new Set([getVietnamToday(),scheduleDate,...schedules.map(row=>row.NgayLamViec)])).sort(),[schedules,scheduleDate]);
   const filteredSchedules=useMemo(()=>schedules.filter(row=>row.NgayLamViec===scheduleDate&&normalizeClinicalSearch(`${row.TenBacSi} ${row.IdLichLamViec}`).includes(keyword))
     .sort((a,b)=>a.GioBatDau.localeCompare(b.GioBatDau)||a.TenBacSi.localeCompare(b.TenBacSi)),[schedules,scheduleDate,keyword]);
+  const appointmentNotification=useNotificationHighlight({param:'appointmentId',ids:filteredAppointments.map(row=>row.IdChiTietLD),ready:!loading,enabled:tab==='appointments'});
+  const scheduleNotification=useNotificationHighlight({param:'scheduleId',ids:filteredSchedules.map(row=>row.IdLichLamViec),ready:!loading,enabled:tab==='schedules'});
+  const targetDate=scheduleNotification.params.date||schedules.find(row=>row.IdLichLamViec===scheduleNotification.targetId)?.NgayLamViec||'';
+  useEffect(()=>{
+    let active=true;
+    queueMicrotask(()=>{if(!active)return;
+      if(appointmentNotification.targetId){setTab('appointments');setDate('');setStatus('');setSearch('');}
+      else if(scheduleNotification.targetId||scheduleNotification.params.tab==='schedules'){
+        setTab('schedules');setSearch('');if(targetDate)setScheduleDate(targetDate);
+      }else if(appointmentNotification.params.tab==='appointments')setTab('appointments');
+    });
+    return()=>{active=false;};
+  },[appointmentNotification.navigationKey,appointmentNotification.targetId,appointmentNotification.params.tab,scheduleNotification.targetId,scheduleNotification.params.tab,targetDate]);
   const updateStatus=async(row:ManagedAppointment,target:string)=>{
     if(target==='Đã hủy'&&!window.confirm(`Hủy lịch khám của ${row.TenBenhNhan||row.IdHoSoBenhNhan}?`))return;
     if(await action.runAction(()=>staffService.updateStatus(row.IdChiTietLD,target),'Đã cập nhật lịch đặt.'))await load();
@@ -33,5 +49,5 @@ export function useStaffWorkspace(){
   const openSchedule=(row?:WorkSchedule)=>{setEditingId(row?.IdLichLamViec||null);setForm(row?{IdBacSi:row.IdBacSi,IdPhongKham:row.IdPhongKham,NgayLamViec:row.NgayLamViec,GioBatDau:row.GioBatDau.slice(0,5),GioKetThuc:row.GioKetThuc.slice(0,5),TrangThai:row.TrangThai,GhiChu:row.GhiChu||''}:{...emptySchedule,NgayLamViec:scheduleDate,IdBacSi:resources.doctors[0]?.IdTaiKhoan||'',IdPhongKham:resources.clinics[0]?.IdPhongKham||''});setFormOpen(true);setError('');};
   const saveSchedule=async(event:FormEvent)=>{event.preventDefault();if(await action.runAction(()=>staffService.saveSchedule(editingId,form),'Đã lưu ca làm việc.')){setFormOpen(false);await load();}};
   const changeForm=(name:string,value:string)=>setForm(previous=>({...previous,[name]:value}));
-  return {...action,tab,setTab,date,setDate,scheduleDate,setScheduleDate,availableScheduleDates,status,setStatus,search,setSearch,loading,filteredAppointments,filteredSchedules,resources,editingId,formOpen,setFormOpen,form,changeForm,load,updateStatus,openSchedule,saveSchedule};
+  return {...action,appointmentNotification,scheduleNotification,tab,setTab,date,setDate,scheduleDate,setScheduleDate,availableScheduleDates,status,setStatus,search,setSearch,loading,filteredAppointments,filteredSchedules,resources,editingId,formOpen,setFormOpen,form,changeForm,load,updateStatus,openSchedule,saveSchedule};
 }

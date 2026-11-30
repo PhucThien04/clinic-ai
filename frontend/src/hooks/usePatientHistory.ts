@@ -1,5 +1,6 @@
 import {getApiErrorMessage} from '../utils/apiErrors';
-import {useSearchParams} from 'react-router-dom';
+import {useSearchParams,useLocation} from 'react-router-dom';
+import {useNotificationHighlight} from './useNotificationHighlight';
 import {resolveProfileId} from '../utils/profileSelection';
 import type {VitalHistoryPoint} from '../utils/vitalChartUtils';
 import { useState, useEffect, useCallback, useRef } from "react";
@@ -50,6 +51,7 @@ interface MedicalHistoryRecord extends VitalHistoryPoint {
 }
 
 export function usePatientHistory() {
+  const location=useLocation();
   const [searchParams]=useSearchParams();const requestedProfileId=searchParams.get('profileId');
   const [profiles, setProfiles] = useState<PatientProfile[]>([]);
   const [chronicDiseases, setChronicDiseases] = useState<
@@ -61,10 +63,11 @@ export function usePatientHistory() {
   const detailsRequest=useRef(0);
   const invalidateDetails=useCallback(()=>{detailsRequest.current++;},[]);
   const [loading, setLoading] = useState(false);
+  const notification=useNotificationHighlight({param:'visitId',ids:examHistory.map(row=>row.IdChiTietLD),ready:!loading});
   const currentUser = authService.getCurrentUser();
 
   const currentUserId=currentUser?.IdTaiKhoan as string|undefined;
-  useEffect(()=>{let active=true;const id=resolveProfileId(profiles,requestedProfileId);if(id)queueMicrotask(()=>{if(active)setSelectedProfileId(id);});return()=>{active=false;};},[profiles,requestedProfileId]);
+  useEffect(()=>{let active=true;const id=resolveProfileId(profiles,requestedProfileId);if(id)queueMicrotask(()=>{if(active)setSelectedProfileId(id);});return()=>{active=false;};},[profiles,requestedProfileId,location.key]);
   const fetchProfiles = useCallback(async () => {
     if (!currentUserId) return;
     try {
@@ -218,14 +221,14 @@ export function usePatientHistory() {
 
   useEffect(() => {
     let active=true;queueMicrotask(()=>{if(active)void fetchProfiles();});return()=>{active=false;};
-  }, [fetchProfiles]);
+  }, [fetchProfiles,location.key]);
 
   useEffect(() => {
     let active=true;queueMicrotask(()=>{if(active&&selectedProfileId)void fetchProfileDetails(selectedProfileId);});return()=>{active=false;invalidateDetails();};
-  }, [selectedProfileId,fetchProfileDetails,invalidateDetails]);
+  }, [selectedProfileId,fetchProfileDetails,invalidateDetails,location.key]);
 
   return {
-    detailsError,
+    notification,detailsError,
     profiles,
     chronicDiseases,
     examHistory,

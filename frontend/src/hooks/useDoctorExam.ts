@@ -2,6 +2,7 @@ import { useEffect,useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useClinicalQueue } from './useClinicalQueue';
 import { useClinicalPatient } from './useClinicalPatient';
+import {useClinicalNotificationSelection} from './useClinicalNotificationSelection';
 import { updateDoctorDiagnosis } from '../services/examinationService';
 import { clinicalError } from '../utils/clinicalExamUtils';
 import {getAIResults,analyzeExamWithAI} from '../services/aiService';
@@ -90,6 +91,7 @@ export function useDoctorExam() {
     finally { setSaving(false); }
   };
   const canSave = !!patient.patientRecord?.IdChiTietLD && patient.patientRecord.TrangThaiLich !== 'Đã hủy';
+  useClinicalNotificationSelection(clinicalQueue,fetchPatientExam);
   const dental=parseOdontogram(diagnosisData.KetLuan);
   const updateOdontogram=(chart:Odontogram)=>setDiagnosisData(previous=>({...previous,
     ChuanDoan:syncDentalNarrative(previous.ChuanDoan,chart),

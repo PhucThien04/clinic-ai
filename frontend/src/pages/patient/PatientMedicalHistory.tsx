@@ -31,7 +31,7 @@ export default function PatientMedicalHistory(): React.JSX.Element {
     profiles,
     chronicDiseases,
     examHistory,
-    detailsError,
+    notification,detailsError,
     selectedProfileId,
     setSelectedProfileId,
     loading,
@@ -370,7 +370,8 @@ export default function PatientMedicalHistory(): React.JSX.Element {
                   {examHistory.map((record) => (
                     <div
                       key={record.IdChiTietLD || record.IdLichDat}
-                      className="[border:1px_solid_#e2e8f0] rounded-[8px] mb-5 overflow-hidden"
+                      data-notification-target={record.IdChiTietLD}
+                      className={`[border:1px_solid_#e2e8f0] rounded-[8px] mb-5 overflow-hidden ${notification.className(record.IdChiTietLD)}`}
                     >
                       {parseOdontogram(record.KetLuan).hasChart&&<OdontogramChart value={parseOdontogram(record.KetLuan).chart} readOnly/>}
                       {record.TrangThaiLich==='Hoàn thành'&&record.IdHoSoBenhNhan&&<div className="p-3"><ExamPrintSheet profileId={record.IdHoSoBenhNhan}/></div>}

@@ -2,6 +2,7 @@ import {useState} from 'react';
 import {useHome} from './useHome';
 import {usePagination} from './usePagination';
 import {normalizeClinicalSearch} from '../utils/clinicalExamUtils';
+import {useNotificationHighlight} from './useNotificationHighlight';
 
 export function usePublicServices() {
   const home=useHome();
@@ -15,5 +16,6 @@ export function usePublicServices() {
 export function usePublicEvents() {
   const home=useHome();
   const pagination=usePagination(home.events,10,'',true);
-  return {...home,pagination};
+  const notification=useNotificationHighlight({param:'eventId',ids:home.events.map(row=>row.IdSuKien),ready:!home.loading,pageSize:10,currentPage:pagination.currentPage,onPageChange:pagination.onPageChange});
+  return {...home,pagination,notification};
 }

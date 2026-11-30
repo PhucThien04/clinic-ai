@@ -10,7 +10,7 @@ export default function EventsPage(){
     <div id={home.pagination.listId} className="scroll-mt-28">
     {home.loading?<p role="status">Đang tải sự kiện...</p>:!home.events.length?<p className="rounded-xl border border-slate-200 bg-white p-8 text-slate-500">Chưa có sự kiện được công bố.</p>:<div className="space-y-5">{home.pagination.items.map(event=>{
       const start=formatDateTime(event.ThoiGianBatDau),end=formatDateTime(event.ThoiGianKetThuc);
-      return <PublicEventCard key={event.IdSuKien} event={event} timeLabel={start&&end?`Từ ${start} đến ${end}`:start?`Từ ${start}`:end?`Đến ${end}`:'Liên hệ để biết thời gian áp dụng'} actionLabel={home.canBook?'Tham gia ngay':'Xem chương trình'} onAction={()=>home.handleEvent(event.TieuDe)}/>;
+      return <PublicEventCard key={event.IdSuKien} targetId={event.IdSuKien} highlightClassName={home.notification.className(event.IdSuKien)} event={event} timeLabel={start&&end?`Từ ${start} đến ${end}`:start?`Từ ${start}`:end?`Đến ${end}`:'Liên hệ để biết thời gian áp dụng'} actionLabel={home.canBook?'Tham gia ngay':'Xem chương trình'} onAction={()=>home.handleEvent(event.TieuDe)}/>;
     })}</div>}
     <PaginationControls {...home.pagination}/>
     </div>

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import {clinicService} from '../services/clinicService';
 import type {ClinicInfo,ServiceItem,EventItem} from '../services/clinicService';
 
-export function useClinic() {
+export function useClinic(refreshKey='') {
   const [clinicInfo, setClinicInfo] = useState<ClinicInfo|null>(null);
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [events, setEvents] = useState<EventItem[]>([]);
@@ -44,7 +44,7 @@ export function useClinic() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [refreshKey]);
 
   return { clinicInfo, services, events, loading, error };
 }
