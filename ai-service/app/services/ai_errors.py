@@ -1,4 +1,5 @@
 from fastapi import HTTPException
+import httpx
 
 
 def require_provider(settings):
@@ -6,5 +7,12 @@ def require_provider(settings):
         raise HTTPException(status_code=503, detail='Chưa cấu hình AI_API_KEY cho dịch vụ AI.')
 
 
-def provider_error():
-    return HTTPException(status_code=502, detail='Không thể nhận phản hồi hợp lệ từ nhà cung cấp AI.')
+def provider_error(error=None):
+    reason='invalid_response'
+    if isinstance(error,httpx.HTTPStatusError):
+        reason=f'HTTP {error.response.status_code}'
+    elif isinstance(error,(httpx.TimeoutException,TimeoutError)):
+        reason='timeout'
+    elif isinstance(error,httpx.RequestError):
+        reason='connection_error'
+    return HTTPException(status_code=502, detail=f'Không thể nhận phản hồi hợp lệ từ nhà cung cấp AI ({reason}).')

@@ -11,7 +11,7 @@ async function callAssistant(path, payload) {
       method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload),
       signal: AbortSignal.timeout(timeout), redirect: 'error',
     });
-    rejectAIResponse(response);
+    await rejectAIResponse(response);
     const reader = response.body.getReader(); const chunks = []; let size = 0;
     try { for (;;) { const {done, value} = await reader.read(); if (done) break; size += value.length; if (size > 100000) { await reader.cancel(); throw new Error('limit'); } chunks.push(value); } }
     finally { reader.releaseLock(); }

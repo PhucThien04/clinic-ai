@@ -8,7 +8,7 @@ export function usePublicServices() {
   const [search,setSearch]=useState('');
   const keyword=normalizeClinicalSearch(search);
   const filtered=home.services.filter(service=>normalizeClinicalSearch(`${service.TenDichVu} ${service.MoTa||''}`).includes(keyword));
-  const pagination=usePagination(filtered,16,search,true);
+  const pagination=usePagination(filtered,15,search,true);
   return {...home,search,setSearch,pagination};
 }
 

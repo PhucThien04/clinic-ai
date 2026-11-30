@@ -45,4 +45,4 @@ async def generate_results(request: AnalyzeRequest, source: list[ResultBlock], s
                 return parsed.ketQua, True
     except (httpx.HTTPError, httpx.InvalidURL, TimeoutError, ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
         log_provider_failure(error, settings.provider)
-        raise provider_error()
+        raise provider_error(error)

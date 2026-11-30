@@ -29,7 +29,7 @@ export default function Layout({children}: {children: ReactNode}) {
 
   return <div className="flex min-h-screen flex-col bg-slate-50">
     <div className="bg-[#041b3d] px-4 py-2 text-xs text-slate-100">
-      <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center justify-center gap-x-6 gap-y-2 sm:justify-between"><span className="font-semibold">{clinic.name}</span><div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2"><span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-3 py-1 font-bold text-slate-950"><Clock size={13}/>{clinic.hours}</span><a href={clinic.phoneHref} className="inline-flex items-center gap-1.5 font-semibold hover:text-amber-300"><Phone size={13}/>{clinic.phone}</a></div></div>
+      <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center justify-end gap-x-6 gap-y-2"><div className="flex flex-wrap items-center justify-end gap-x-5 gap-y-2"><span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-3 py-1 font-bold text-slate-950"><Clock size={13}/>{clinic.hours}</span><a href={clinic.phoneHref} className="inline-flex items-center gap-1.5 font-semibold hover:text-amber-300"><Phone size={13}/>{clinic.phone}</a></div></div>
     </div>
     <header className="sticky top-0 z-30 border-b border-white/10 bg-[#062451] text-white shadow-md">
       <div className="relative mx-auto flex max-w-screen-2xl items-center justify-between gap-3 px-3 py-4 xl:gap-4 xl:px-6">
@@ -43,7 +43,6 @@ export default function Layout({children}: {children: ReactNode}) {
           {workspace && <><span aria-hidden="true" className="mx-1 hidden h-5 w-px shrink-0 bg-white/25 lg:block"/><Link to={workspace.path} className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-teal-500 px-2 py-2 text-sm font-bold text-white transition hover:bg-teal-600 lg:text-[11px] xl:text-xs 2xl:px-3 2xl:text-sm"><WorkspaceIcon size={16}/>{workspace.label}</Link></>}
         </nav>
         <div className="flex shrink-0 flex-wrap items-center gap-2 whitespace-nowrap border-t border-white/10 pt-3 lg:flex-nowrap lg:gap-1.5 lg:border-0 lg:pt-0 xl:gap-2">
-          {canBook&&<Link to={bookingPath} className="rounded-lg bg-red-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:bg-red-700 lg:px-2 xl:px-3.5">Đặt hẹn</Link>}
           {user ? <>
             <Link to="/profile" aria-label="Hồ sơ cá nhân" title={`${user.HoTen} (${user.VaiTro})`} className="inline-flex items-center gap-2 rounded-full px-1 py-1.5 text-xs font-semibold text-white hover:bg-white/10"><UserAvatar src={user.AnhDaiDien} name={user.HoTen} className="h-8 w-8"/><span className="hidden text-left 2xl:block"><span className="block max-w-28 truncate">{user.HoTen}</span><span className="block text-xs font-normal text-slate-300">{user.VaiTro}</span></span></Link>
             <NotificationBell/>

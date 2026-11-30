@@ -15,7 +15,7 @@ export function useClinicManagement(){
   const requestedTab=searchParams.get('tab');const tab=requestedTab==='services'||requestedTab==='events'||requestedTab==='analytics'?requestedTab:'info';
   const [uploadingMedia,setUploadingMedia]=useState(false);const action=useManagementAction();const {setError,setMessage}=action;const [loading,setLoading]=useState(false);
   const [info,setInfo]=useState(emptyInfo);const [services,setServices]=useState<ClinicService[]>([]);const [events,setEvents]=useState<ClinicEvent[]>([]);
-  const servicePagination=usePagination(services,16);
+  const servicePagination=usePagination(services,15);
   const eventPagination=usePagination(events,10);
   const [serviceForm,setServiceForm]=useState(emptyService);const [eventForm,setEventForm]=useState(emptyEvent);
   const [editingId,setEditingId]=useState<string|null>(null);const [formOpen,setFormOpen]=useState(false);

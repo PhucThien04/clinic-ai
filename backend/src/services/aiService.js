@@ -41,7 +41,7 @@ async function requestAnalysis(payload){
     const response=await fetch(`${(process.env.AI_SERVICE_URL||'http://localhost:8000').replace(/\/$/,'')}/analyze`,{
       method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal,redirect:'error',
     });
-    rejectAIResponse(response);
+    await rejectAIResponse(response);
     const reader=response.body.getReader();const parts=[];let length=0;
     try{for(;;){const {done,value}=await reader.read();if(done)break;length+=value.length;if(length>2000000){await reader.cancel();unavailable();}parts.push(value);}}
     finally{reader.releaseLock();}

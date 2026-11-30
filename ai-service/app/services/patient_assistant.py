@@ -61,7 +61,7 @@ async def arrange_guidance(lines):
                     return result, True
     except (httpx.HTTPError, httpx.InvalidURL, TimeoutError, ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
         log_provider_failure(error, settings.provider)
-        pass
+        raise provider_error(error)
     raise provider_error()
 
 

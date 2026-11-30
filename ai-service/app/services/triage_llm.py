@@ -9,6 +9,7 @@ import httpx
 from pydantic import Field
 
 from app.schemas import Model
+from app.services.ai_errors import provider_error
 
 
 class TriageAnalysis(Model):
@@ -68,4 +69,4 @@ Trả đúng JSON: {"summary":"...","urgency":"routine|urgent","warning":"...",
                 return analysis, None
     except (httpx.HTTPError, httpx.InvalidURL, TimeoutError, ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
         log_provider_failure(error, settings.provider)
-        return None, 'provider_error'
+        raise provider_error(error)
