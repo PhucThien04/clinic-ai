@@ -4,6 +4,7 @@ import {adminService} from '../services/adminService';
 import type {UserRecord} from '../services/adminService';
 import {clinicalError,normalizeClinicalSearch} from '../utils/clinicalExamUtils';
 import {useManagementAction} from './useManagementAction';
+import {usePagination} from './usePagination';
 import {authService} from '../services/authService';
 import {isUnsafeSelfEdit,selfAdminWarning} from '../utils/managementConfig';
 const emptyUser={AnhDaiDien:'',TenTaiKhoan:'',MatKhau:'',HoTen:'',CCCD:'',NgaySinh:'',GioiTinh:'',Email:'',SoDienThoai:'',DiaChi:'',TrangThai:'Hoạt động',VaiTro:'Nhân viên'};
@@ -16,6 +17,7 @@ export function useAdminUsers(){
   const load=useCallback(async()=>{setLoading(true);try{setUsers(await adminService.getUsers());setError('');}catch(error){setError(clinicalError(error));}finally{setLoading(false);}},[setError]);
   useEffect(()=>{let active=true;queueMicrotask(()=>{if(active)void load();});return()=>{active=false;};},[load]);
   const filteredUsers=useMemo(()=>{const keyword=normalizeClinicalSearch(search);return users.filter(row=>(!role||row.VaiTro===role)&&(!state||row.TrangThai===state)&&normalizeClinicalSearch(`${row.HoTen} ${row.TenTaiKhoan} ${row.SoDienThoai} ${row.IdTaiKhoan}`).includes(keyword));},[users,role,state,search]);
+  const pagination=usePagination(filteredUsers,10,JSON.stringify([search,role,state]));
   const openUser=(row?:UserRecord)=>{setEditingId(row?.IdTaiKhoan||null);setForm(row?{AnhDaiDien:row.AnhDaiDien||'',TenTaiKhoan:row.TenTaiKhoan,MatKhau:'',HoTen:row.HoTen,CCCD:row.CCCD,NgaySinh:row.NgaySinh||'',GioiTinh:row.GioiTinh||'',Email:row.Email||'',SoDienThoai:row.SoDienThoai,DiaChi:row.DiaChi||'',TrangThai:row.TrangThai,VaiTro:row.VaiTro}:emptyUser);setFormOpen(true);setError('');};
   const changeForm=(name:string,value:string)=>setForm(previous=>({...previous,[name]:value}));
   const selfWarning=isUnsafeSelfEdit(editingId,currentUserId,form)?selfAdminWarning:
@@ -30,5 +32,5 @@ export function useAdminUsers(){
       await load();
     }
   };
-  return {...action,uploadingMedia,setUploadingMedia,selfWarning,users,filteredUsers,loading,role,setRole,state,setState,search,setSearch,form,editingId,formOpen,setFormOpen,openUser,changeForm,saveUser,deleteUser,currentUserId,load};
+  return {...action,pagination,uploadingMedia,setUploadingMedia,selfWarning,users,filteredUsers,loading,role,setRole,state,setState,search,setSearch,form,editingId,formOpen,setFormOpen,openUser,changeForm,saveUser,deleteUser,currentUserId,load};
 }

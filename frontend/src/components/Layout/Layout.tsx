@@ -44,7 +44,6 @@ export default function Layout({children}: {children: ReactNode}) {
         </nav>
         <div className="flex shrink-0 flex-wrap items-center gap-2 whitespace-nowrap border-t border-white/10 pt-3 lg:flex-nowrap lg:gap-1.5 lg:border-0 lg:pt-0 xl:gap-2">
           {canBook&&<Link to={bookingPath} className="rounded-lg bg-red-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:bg-red-700 lg:px-2 xl:px-3.5">Đặt hẹn</Link>}
-          <a href={clinic.phoneHref} title={clinic.phone} className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600/90 px-3 py-2 text-xs font-bold text-white hover:bg-sky-500 lg:px-2 lg:text-[11px] xl:px-3 xl:text-xs"><Phone size={15}/>{clinic.phoneHref?clinic.phone:'Hotline'}</a>
           {user ? <>
             <Link to="/profile" aria-label="Hồ sơ cá nhân" title={`${user.HoTen} (${user.VaiTro})`} className="inline-flex items-center gap-2 rounded-full px-1 py-1.5 text-xs font-semibold text-white hover:bg-white/10"><UserAvatar src={user.AnhDaiDien} name={user.HoTen} className="h-8 w-8"/><span className="hidden text-left 2xl:block"><span className="block max-w-28 truncate">{user.HoTen}</span><span className="block text-xs font-normal text-slate-300">{user.VaiTro}</span></span></Link>
             <NotificationBell/>
