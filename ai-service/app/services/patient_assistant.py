@@ -1,3 +1,4 @@
+from app.config import GOOGLE_PROVIDERS
 """Tư vấn tham khảo; triage gửi triệu chứng đã lọc định danh, chăm sóc chỉ gửi câu cố định."""
 from app.services.ai_errors import require_provider, provider_error
 import asyncio
@@ -43,7 +44,7 @@ async def arrange_guidance(lines):
     try:
         async with asyncio.timeout(settings.timeout_seconds):
             async with httpx.AsyncClient(timeout=settings.timeout_seconds, follow_redirects=False) as client:
-                if settings.provider == 'gemini':
+                if settings.provider in GOOGLE_PROVIDERS:
                     response = await client.post(**gemini_request_options(settings), json={'systemInstruction': {'parts': [{'text': system}]},
                         'contents': [{'role': 'user', 'parts': [{'text': prompt}]}], 'generationConfig': {'temperature': 0.1, 'responseMimeType': 'application/json'}})
                     response.raise_for_status()

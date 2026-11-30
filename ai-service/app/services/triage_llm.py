@@ -1,3 +1,4 @@
+from app.config import GOOGLE_PROVIDERS
 """Adapter triage có cấu trúc, lọc định danh và giới hạn dịch vụ theo catalog."""
 import asyncio
 import json
@@ -42,7 +43,7 @@ Trả đúng JSON: {"summary":"...","urgency":"routine|urgent","warning":"...",
     try:
         async with asyncio.timeout(settings.timeout_seconds):
             async with httpx.AsyncClient(timeout=settings.timeout_seconds, follow_redirects=False) as client:
-                if settings.provider == 'gemini':
+                if settings.provider in GOOGLE_PROVIDERS:
                     response = await client.post(**gemini_request_options(settings), json={
                             'systemInstruction': {'parts': [{'text': system}]},
                             'contents': [{'role': 'user', 'parts': [{'text': prompt}]}],

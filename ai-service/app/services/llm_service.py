@@ -1,3 +1,4 @@
+from app.config import GOOGLE_PROVIDERS
 from app.services.ai_errors import require_provider, provider_error
 import asyncio
 import json
@@ -19,7 +20,7 @@ async def generate_results(request: AnalyzeRequest, source: list[ResultBlock], s
         async with asyncio.timeout(settings.timeout_seconds):
             async with httpx.AsyncClient(timeout=settings.timeout_seconds, follow_redirects=False) as client:
                 prompt = build_user_prompt(request, provider_source)
-                if settings.provider == 'gemini':
+                if settings.provider in GOOGLE_PROVIDERS:
                     response = await client.post(**gemini_request_options(settings), json={
                             'systemInstruction': {'parts': [{'text': SYSTEM_PROMPT}]},
                             'contents': [{'role': 'user', 'parts': [{'text': prompt}]}],

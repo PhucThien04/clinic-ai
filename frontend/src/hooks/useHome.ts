@@ -1,4 +1,5 @@
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
+import type {FocusEvent} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {useClinic} from './useClinic';
 import {useCurrentUser} from './useCurrentUser';
@@ -6,11 +7,31 @@ import {getActorWorkspace} from '../utils/managementConfig';
 import {bookingLink,loginForBooking} from '../utils/bookingIntent';
 import {selectHomeServices} from '../utils/homeServices';
 
-export function useHome() {
+export function useHome({rotateEvents=false}:{rotateEvents?:boolean}={}) {
   const clinic = useClinic();
   const user = useCurrentUser();
   const navigate = useNavigate();
   const [serviceIndex, setServiceIndex] = useState(0);
+  const [eventIndex,setEventIndex]=useState(0);
+  const [eventHovered,setEventHovered]=useState(false);
+  const [eventFocused,setEventFocused]=useState(false);
+  const eventCount=clinic.events.length;
+  const currentEventIndex=Math.min(eventIndex,Math.max(0,eventCount-1));
+  useEffect(()=>{
+    if(!rotateEvents||eventCount<2||eventHovered||eventFocused)return;
+    const timer=window.setInterval(()=>setEventIndex(index=>(index+1)%eventCount),5000);
+    return()=>window.clearInterval(timer);
+  },[rotateEvents,eventCount,eventHovered,eventFocused,currentEventIndex]);
+  const eventBanner={
+    event:clinic.events[currentEventIndex],index:currentEventIndex,total:eventCount,
+    previous:()=>setEventIndex((currentEventIndex-1+eventCount)%eventCount),
+    next:()=>setEventIndex((currentEventIndex+1)%eventCount),
+    select:(index:number)=>setEventIndex(Math.max(0,Math.min(eventCount-1,index))),
+    pauseHover:()=>setEventHovered(true),resumeHover:()=>setEventHovered(false),
+    pauseFocus:()=>setEventFocused(true),
+    resumeFocus:(event:FocusEvent<HTMLElement>)=>{if(!event.currentTarget.contains(event.relatedTarget))setEventFocused(false);},
+    paused:eventHovered||eventFocused,
+  };
   const homeServices=selectHomeServices(clinic.services);
   const totalSlides = Math.max(1, Math.ceil(homeServices.length / 4));
   const currentSlide = Math.min(serviceIndex, totalSlides - 1);
@@ -24,7 +45,7 @@ export function useHome() {
     else navigate(getActorWorkspace(user.VaiTro)?.path || '/profile');
   };
   return {...clinic, canBook: !user || user.VaiTro === 'Bệnh nhân', handleBooking, currentSlide, totalSlides,
-    showcase,
+    showcase,eventBanner,
     handleEvent: (title: string) => {
       if (user && user.VaiTro !== 'Bệnh nhân') navigate('/su-kien');
       else handleBooking(`Tham gia sự kiện: ${title}`);

@@ -59,7 +59,14 @@ docker compose up --build -d
 - FastAPI health: http://localhost:8000/health
 - PostgreSQL: localhost:5432; Backend trong Docker kết nối db:5432.
 
-Giữ nguyên backend/.env và ai-service/.env hiện có. Chỉ sao chép từ .env.example tương ứng nếu chưa có file cục bộ; cấu hình JWT_SECRET, tài khoản/mật khẩu database và Cloudinary theo môi trường. AI key là tùy chọn để thử fallback. Không commit .env hoặc đưa secrets vào Dockerfile. env_file.required=false cho phép thiếu tệp, nhưng Backend vẫn cần credentials/JWT hợp lệ để thực hiện đầy đủ nghiệp vụ.
+Giữ nguyên backend/.env và ai-service/.env hiện có. Chỉ sao chép từ .env.example tương ứng nếu chưa có file cục bộ; cấu hình JWT_SECRET, tài khoản/mật khẩu database và Cloudinary theo môi trường. AI cần key/model/provider hợp lệ: thiếu cấu hình trả 503, provider lỗi trả 502 kèm mã an toàn; không tạo nội dung dự phòng. Không commit .env hoặc đưa secrets vào Dockerfile. env_file.required=false cho phép thiếu tệp, nhưng Backend vẫn cần credentials/JWT hợp lệ để thực hiện đầy đủ nghiệp vụ.
+
+### Cấu hình AI và trải nghiệm Trang chủ
+
+- AI_PROVIDER hỗ trợ gemini, vertex, vertex-express, openai và openai-compatible. AI_API_KEY được ưu tiên; nếu trống dùng GEMINI_API_KEY rồi GOOGLE_API_KEY. AI_MODEL có thể lấy dự phòng từ LLM_MODEL. Xem cấu hình mẫu trong ai-service/.env.example; không thay .env đang có.
+- Khóa AQ. hoặc provider vertex/vertex-express tự chọn base `https://aiplatform.googleapis.com/v1/publishers/google` khi base trống hoặc vẫn là mặc định Gemini. Khóa AIza của Google AI Studio dùng `https://generativelanguage.googleapis.com/v1beta`. Base tùy chỉnh được giữ nguyên. Cả ba luồng analyze/triage/care-guide dùng `{base}/models/{model}:generateContent` với header x-goog-api-key, không đưa key vào URL. HTTP/mạng/timeout chỉ ghi/trả mã lỗi an toàn, không log key, URL hay hồ sơ.
+- Cấu hình được đọc mỗi request. Compose mount thư mục cấu hình AI chỉ đọc qua AI_CONFIG_FILE; thay giá trị .env có hiệu lực ở request sau khi mount đã được thiết lập. Không cần tạo lại DB hoặc chạy DDL.
+- Top-bar hiển thị địa chỉ bên trái, giờ làm việc và hotline bên phải. Cột phải Hero là banner Sự kiện & Ưu đãi từ dữ liệu phòng khám: tự chuyển mỗi 5 giây khi có ít nhất hai sự kiện, dừng khi rê chuột/focus, có nút trước/sau và chấm chọn slide. Bấm banner đi theo luồng đặt lịch của vai trò hiện tại; không có sự kiện thì hiển thị banner khám phá dịch vụ. Trang chủ không lặp section sự kiện bên dưới.
 
 Compose ghi đè PORT=5000, DB_HOST=db, DB_PORT=5432, AI_SERVICE_URL=http://ai-service:8000 của Backend; các giá trị khác giữ từ backend/.env. Các biến POSTGRES_* fallback trong Compose không đổi mật khẩu/role/database đã tồn tại trong volume. Nội suy ${DB_PASSWORD:-postgres} đọc shell/.env ở gốc, không tự đọc DB_PASSWORD trong env_file; không dùng fallback này làm mật khẩu của database hiện hữu. Khi dùng volume đã có dữ liệu, Backend phải dùng credentials hiện tại của chính database đó.
 

@@ -1,13 +1,13 @@
 ﻿import {Link} from 'react-router-dom';
-import {ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Clock, Heart, MapPin, PhoneCall, Stethoscope, ShieldCheck,FolderHeart,Sparkles,ReceiptText} from 'lucide-react';
-import {HomeEvents} from '../../components/management/HomeEvents';
+import {ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Heart, Stethoscope, ShieldCheck,FolderHeart,Sparkles,ReceiptText} from 'lucide-react';
+import {HeroEventBanner} from '../../components/management/HeroEventBanner';
 import {PublicSectionHeading} from '../../components/management/PublicSectionHeading';
 import {MediaImage} from '../../components/management/MediaImage';
 import {useHome} from '../../hooks/useHome';
 import {formatServicePrice, getClinicDisplay} from '../../utils/clinicDisplay';
 
 export default function Home() {
-  const home = useHome();
+  const home = useHome({rotateEvents:true});
   const clinic = getClinicDisplay(home.clinicInfo);
   return <div>
     <section className="relative w-full overflow-hidden bg-linear-to-br from-[#041b3d] via-[#09326c] to-[#0d4a9e] text-white">
@@ -25,15 +25,7 @@ export default function Home() {
             <Link to="/dich-vu" className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/10 px-6 py-3 font-semibold text-white transition hover:bg-white/20">Khám phá dịch vụ<ArrowRight size={18}/></Link>
           </div>
         </div>
-        <div className="min-w-0 rounded-2xl border border-white/20 bg-white/10 p-6 backdrop-blur-sm">
-          <div className="mb-8 flex flex-col items-center gap-4 text-center"><span className="flex h-20 w-20 rotate-45 items-center justify-center rounded-2xl border border-amber-300/60 bg-amber-300/10 shadow-lg shadow-amber-300/10"><ShieldCheck size={44} className="-rotate-45 text-amber-300"/></span><p className="mt-2 min-w-0 w-full break-words text-lg font-bold text-amber-200">{clinic.name}</p></div>
-          <div className="mb-6 flex items-center gap-3"><span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white text-sky-600"><PhoneCall size={23}/></span><div className="min-w-0"><p className="text-sm text-sky-100">Liên hệ phòng khám</p><a href={clinic.phoneHref} className="block min-w-0 break-words text-2xl font-bold text-white">{clinic.phone}</a></div></div>
-          <div className="space-y-4 border-t border-white/20 pt-5 text-sm">
-            <p className="flex items-start gap-3"><Clock size={18} className="shrink-0"/><span className="min-w-0 break-words"><span className="block text-sky-100">Giờ làm việc</span><strong className="mt-1 block text-base">{clinic.hours}</strong></span></p>
-            <p className="flex items-start gap-3 leading-6"><MapPin size={18} className="mt-1 shrink-0"/><span className="min-w-0 break-words">{clinic.address}</span></p>
-            <p className="rounded-xl bg-white/10 p-3 leading-6 text-sky-50">Đặt lịch trước để phòng khám sắp xếp thời gian tiếp đón và tư vấn cho bạn.</p>
-          </div>
-        </div>
+        <HeroEventBanner banner={home.eventBanner} canBook={home.canBook} onAction={home.handleEvent}/>
       </div>
     </section>
 
@@ -76,7 +68,6 @@ export default function Home() {
       </>}
     </section>
 
-    <HomeEvents events={home.events} canBook={home.canBook} onAction={home.handleEvent}/>
     </div>
   </div>;
 }

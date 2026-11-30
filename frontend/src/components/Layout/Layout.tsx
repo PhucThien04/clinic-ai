@@ -29,7 +29,7 @@ export default function Layout({children}: {children: ReactNode}) {
 
   return <div className="flex min-h-screen flex-col bg-slate-50">
     <div className="bg-[#041b3d] px-4 py-2 text-xs text-slate-100">
-      <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center justify-end gap-x-6 gap-y-2"><div className="flex flex-wrap items-center justify-end gap-x-5 gap-y-2"><span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-3 py-1 font-bold text-slate-950"><Clock size={13}/>{clinic.hours}</span><a href={clinic.phoneHref} className="inline-flex items-center gap-1.5 font-semibold hover:text-amber-300"><Phone size={13}/>{clinic.phone}</a></div></div>
+      <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center justify-end gap-x-6 gap-y-2 sm:justify-between"><span className="inline-flex min-w-0 items-start gap-1.5 break-words"><MapPin size={13} className="mt-0.5 shrink-0 text-amber-300"/><span className="min-w-0 break-words">{clinic.address}</span></span><div className="flex flex-wrap items-center justify-end gap-x-5 gap-y-2"><span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-3 py-1 font-bold text-slate-950"><Clock size={13}/>{clinic.hours}</span><a href={clinic.phoneHref} className="inline-flex items-center gap-1.5 font-semibold hover:text-amber-300"><Phone size={13}/>{clinic.phone}</a></div></div>
     </div>
     <header className="sticky top-0 z-30 border-b border-white/10 bg-[#062451] text-white shadow-md">
       <div className="relative mx-auto flex max-w-screen-2xl items-center justify-between gap-3 px-3 py-4 xl:gap-4 xl:px-6">

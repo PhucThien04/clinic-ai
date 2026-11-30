@@ -4,17 +4,17 @@ from urllib.parse import quote
 
 import httpx
 
-from app.config import GEMINI_BASE_URL
+from app.config import GEMINI_BASE_URL, VERTEX_BASE_URL
 
 logger = logging.getLogger(__name__)
 
 
 def gemini_request_options(settings):
     model = quote(settings.model.removeprefix('models/'), safe='')
-    if settings.api_key.startswith('AQ.') and settings.base_url.rstrip('/') == GEMINI_BASE_URL:
-        return {'url': f'https://aiplatform.googleapis.com/v1/publishers/google/models/{model}:generateContent',
-                'params': {'key': settings.api_key}}
-    return {'url': f'{settings.base_url.rstrip("/")}/models/{model}:generateContent',
+    base_url=settings.base_url.rstrip('/')
+    if (settings.api_key.startswith('AQ.') or settings.provider in ('vertex','vertex-express')) and base_url==GEMINI_BASE_URL:
+        base_url=VERTEX_BASE_URL
+    return {'url': f'{base_url}/models/{model}:generateContent',
             'headers': {'x-goog-api-key': settings.api_key}}
 
 

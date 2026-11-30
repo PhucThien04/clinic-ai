@@ -1,9 +1,10 @@
 from fastapi import HTTPException
 import httpx
+from app.config import GOOGLE_PROVIDERS
 
 
 def require_provider(settings):
-    if not settings.api_key or not settings.model or settings.provider not in ('gemini', 'openai', 'openai-compatible'):
+    if not settings.api_key or not settings.model or settings.provider not in (*GOOGLE_PROVIDERS, 'openai', 'openai-compatible'):
         raise HTTPException(status_code=503, detail='Chưa cấu hình AI_API_KEY cho dịch vụ AI.')
 
 

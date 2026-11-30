@@ -5,6 +5,8 @@ from pathlib import Path
 from dotenv import dotenv_values
 
 GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta'
+VERTEX_BASE_URL = 'https://aiplatform.googleapis.com/v1/publishers/google'
+GOOGLE_PROVIDERS = ('gemini', 'vertex', 'vertex-express')
 
 
 @dataclass(frozen=True)
@@ -27,6 +29,15 @@ def get_settings() -> Settings:
             return values[key]
         return os.getenv(key, values.get(key) or default)
     provider = setting('AI_PROVIDER', 'gemini').strip().lower()
+    api_key = next((value.strip() for key in ('AI_API_KEY','GEMINI_API_KEY','GOOGLE_API_KEY') if (value := setting(key,'')) and value.strip()), '')
+    base_url = setting('AI_BASE_URL','').strip().rstrip('/')
+    if (api_key.startswith('AQ.') or provider in ('vertex','vertex-express')) and base_url in ('',GEMINI_BASE_URL):
+        base_url = VERTEX_BASE_URL
+    elif not base_url:
+        base_url = GEMINI_BASE_URL if provider in GOOGLE_PROVIDERS else 'https://api.openai.com/v1'
+    model = setting('AI_MODEL','').strip() or setting('LLM_MODEL','').strip()
+    if not model and setting('AI_MODEL',None) is None and setting('LLM_MODEL',None) is None:
+        model = 'gemini-2.5-flash' if provider in GOOGLE_PROVIDERS else ''
     try:
         timeout = float(setting('AI_TIMEOUT_SECONDS', '20'))
         if not 0 < timeout <= 120:
@@ -35,8 +46,8 @@ def get_settings() -> Settings:
         timeout = 20
     return Settings(
         provider=provider,
-        api_key=setting('AI_API_KEY', '').strip(),
-        base_url=setting('AI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta' if provider == 'gemini' else 'https://api.openai.com/v1').rstrip('/'),
-        model=setting('AI_MODEL', 'gemini-2.5-flash' if provider == 'gemini' else '').strip(),
+        api_key=api_key,
+        base_url=base_url,
+        model=model,
         timeout_seconds=timeout,
     )
