@@ -29,7 +29,7 @@ export function ClinicalAIPanel({open,onToggle,onClose,patientName,selected,canA
     {!selected&&<p className="mt-3 text-sm leading-6 text-slate-500">Chọn một bệnh nhân từ danh sách lịch khám bên trái để bắt đầu.</p>}
     {selected&&!canAnalyze&&<p className="mt-3 text-sm text-amber-800">Lượt khám đã hủy hoặc chưa gắn lịch; chỉ được xem kết quả đã lưu.</p>}
     {error&&<p role="alert" className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{error}</p>}
-    {metadata&&<p className="mt-3 text-xs text-slate-500">{metadata.llmUsed?`LLM: ${metadata.model}`:'Tổng hợp an toàn từ hồ sơ và rule engine; chưa sử dụng LLM.'} · Rule {metadata.ruleEngineVersion}</p>}
+    {metadata?.llmUsed&&<p className="mt-3 text-xs text-slate-500">LLM: {metadata.model} · Rule {metadata.ruleEngineVersion}</p>}
     {!!alerts.length&&<section className="mt-4 space-y-2"><h3 className="text-sm font-bold text-amber-900">Cảnh báo sinh hiệu định lượng</h3>{alerts.map((item,index)=><div key={`${item.chiSo}-${index}`} className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950"><span className="mb-2 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold">{item.mucDo}</span><p className="font-semibold">{item.chiSo}: {item.giaTri}</p><p className="mt-1">{item.moTa}</p></div>)}</section>}
     <div className="mt-4 space-y-4">{aiSections.map(section=>{
       const records=results.filter(item=>item.LoaiKetQua===section.type);

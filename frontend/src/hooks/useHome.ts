@@ -4,13 +4,15 @@ import {useClinic} from './useClinic';
 import {useCurrentUser} from './useCurrentUser';
 import {getActorWorkspace} from '../utils/managementConfig';
 import {bookingLink,loginForBooking} from '../utils/bookingIntent';
+import {selectHomeServices} from '../utils/homeServices';
 
 export function useHome() {
   const clinic = useClinic();
   const user = useCurrentUser();
   const navigate = useNavigate();
   const [serviceIndex, setServiceIndex] = useState(0);
-  const totalSlides = Math.max(1, Math.ceil(clinic.services.length / 4));
+  const homeServices=selectHomeServices(clinic.services);
+  const totalSlides = Math.max(1, Math.ceil(homeServices.length / 4));
   const currentSlide = Math.min(serviceIndex, totalSlides - 1);
   const serviceImage=clinic.services.find(service=>service.HinhAnh);
   const eventImage=clinic.events.find(event=>event.HinhAnh);
@@ -27,7 +29,7 @@ export function useHome() {
       if (user && user.VaiTro !== 'Bệnh nhân') navigate('/su-kien');
       else handleBooking(`Tham gia sự kiện: ${title}`);
     },
-    visibleServices: clinic.services.slice(currentSlide * 4, (currentSlide + 1) * 4),
+    visibleServices: homeServices.slice(currentSlide * 4, (currentSlide + 1) * 4),
     nextServices: () => setServiceIndex((currentSlide + 1) % totalSlides),
     previousServices: () => setServiceIndex((currentSlide - 1 + totalSlides) % totalSlides)};
 }

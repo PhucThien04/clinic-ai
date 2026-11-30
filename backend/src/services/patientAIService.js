@@ -1,3 +1,4 @@
+const {rejectAIResponse,forwardAIError}=require('../utils/aiErrors');
 const pool = require('../config/db');
 const examination = require('./examinationService');
 const {fail} = require('../utils/managementUtils');
@@ -10,14 +11,14 @@ async function callAssistant(path, payload) {
       method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload),
       signal: AbortSignal.timeout(timeout), redirect: 'error',
     });
-    if (!response.ok) throw new Error('upstream');
+    rejectAIResponse(response);
     const reader = response.body.getReader(); const chunks = []; let size = 0;
     try { for (;;) { const {done, value} = await reader.read(); if (done) break; size += value.length; if (size > 100000) { await reader.cancel(); throw new Error('limit'); } chunks.push(value); } }
     finally { reader.releaseLock(); }
     const data = JSON.parse(Buffer.concat(chunks).toString('utf8'));
     const lines = path === 'triage' ? data.preparation : data.instructions;
     if (!Array.isArray(lines) || !lines.length || lines.length > 20 || lines.some(line => typeof line !== 'string' || !line.trim() || line.length > 2000) ||
-        typeof data.warning !== 'string' || data.warning.length > 3000 || typeof data.disclaimer !== 'string' || data.disclaimer.length > 1000 || typeof data.llmUsed !== 'boolean') throw new Error('contract');
+        typeof data.warning !== 'string' || data.warning.length > 3000 || typeof data.disclaimer !== 'string' || data.disclaimer.length > 1000 || data.llmUsed !== true) throw new Error('contract');
     if (path === 'triage' && (typeof data.summary !== 'string' || data.summary.length > 3000 || !['urgent', 'routine'].includes(data.urgency))) throw new Error('contract');
     if(path==='triage'){
       if(data.metadata&&(data.metadata.llmUsed!==data.llmUsed||(data.metadata.model!==null&&(typeof data.metadata.model!=='string'||data.metadata.model.length>200))||
@@ -25,7 +26,7 @@ async function callAssistant(path, payload) {
       data.metadata=data.metadata||{llmUsed:data.llmUsed,model:null,fallbackReason:data.llmUsed?null:'unknown'};
     }
     return data;
-  } catch { fail(502, 'Trợ lý hiện chưa khả dụng. Vui lòng liên hệ phòng khám để được hỗ trợ.'); }
+  } catch(error) { forwardAIError(error); }
 }
 
 exports.triage = async symptoms => {

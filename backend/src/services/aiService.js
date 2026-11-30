@@ -1,3 +1,4 @@
+const {rejectAIResponse,forwardAIError}=require('../utils/aiErrors');
 const pool=require('../config/db');
 const examinationService=require('./examinationService');
 const {generateId}=require('../utils/idGenerator');
@@ -29,7 +30,7 @@ function validateAnalysis(data,id){
   if(!data||data.IdChiTietLD!==id||!Array.isArray(data.ketQua)||data.ketQua.length!==3)unavailable();
   for(let i=0;i<3;i++)if(data.ketQua[i]?.LoaiKetQua!==categories[i]||typeof data.ketQua[i].NoiDung!=='string'||!data.ketQua[i].NoiDung.trim()||data.ketQua[i].NoiDung.length>500000)unavailable();
   if(!Array.isArray(data.canhBaoSinhHieu)||data.canhBaoSinhHieu.length>30||data.canhBaoSinhHieu.some(item=>!item||!['Lưu ý','Cảnh báo'].includes(item.mucDo)||['chiSo','giaTri','moTa'].some(key=>typeof item[key]!=='string'||item[key].length>2000)))unavailable();
-  if(data.metadata?.ruleEngineVersion!=='1.0'||typeof data.metadata.llmUsed!=='boolean'||(data.metadata.model!==null&&typeof data.metadata.model!=='string'))unavailable();
+  if(data.metadata?.ruleEngineVersion!=='1.0'||data.metadata.llmUsed!==true||(data.metadata.model!==null&&typeof data.metadata.model!=='string'))unavailable();
   return data;
 }
 async function requestAnalysis(payload){
@@ -40,12 +41,12 @@ async function requestAnalysis(payload){
     const response=await fetch(`${(process.env.AI_SERVICE_URL||'http://localhost:8000').replace(/\/$/,'')}/analyze`,{
       method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal,redirect:'error',
     });
-    if(!response.ok)unavailable();
+    rejectAIResponse(response);
     const reader=response.body.getReader();const parts=[];let length=0;
     try{for(;;){const {done,value}=await reader.read();if(done)break;length+=value.length;if(length>2000000){await reader.cancel();unavailable();}parts.push(value);}}
     finally{reader.releaseLock();}
     return validateAnalysis(JSON.parse(Buffer.concat(parts).toString('utf8')),payload.IdChiTietLD);
-  }catch{unavailable();}
+  }catch(error){forwardAIError(error);}
 }
 const insertResult=async(client,id,category,content)=>{
   const result=await client.query(`INSERT INTO AIKETQUA (IdAIKetQua,IdChiTietLD,LoaiKetQua,NoiDung,ThoiDiemTao)

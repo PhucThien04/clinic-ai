@@ -1,4 +1,5 @@
 """Tư vấn tham khảo; triage gửi triệu chứng đã lọc định danh, chăm sóc chỉ gửi câu cố định."""
+from app.services.ai_errors import require_provider, provider_error
 import asyncio
 import json
 import re
@@ -36,8 +37,7 @@ def normalize(value):
 async def arrange_guidance(lines):
     """LLM chỉ sắp xếp các câu hướng dẫn cố định, không nhận triệu chứng/hồ sơ tự do."""
     settings = get_settings()
-    if not settings.api_key or settings.provider not in ('gemini', 'openai', 'openai-compatible'):
-        return lines, False
+    require_provider(settings)
     system = 'Sắp xếp nguyên văn các câu hướng dẫn, không thêm/bớt/sửa. Trả JSON {"lines": [các câu]}.'
     prompt = json.dumps({'lines': lines}, ensure_ascii=False)
     try:
@@ -55,49 +55,31 @@ async def arrange_guidance(lines):
                     response.raise_for_status()
                     content = response.json()['choices'][0]['message']['content']
                 if not isinstance(content, str) or len(content) > 10000:
-                    return lines, False
+                    raise provider_error()
                 result = json.loads(content).get('lines')
                 if isinstance(result, list) and all(isinstance(item, str) for item in result) and sorted(result) == sorted(lines):
                     return result, True
     except (httpx.HTTPError, httpx.InvalidURL, TimeoutError, ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
         log_provider_failure(error, settings.provider)
         pass
-    return lines, False
+    raise provider_error()
 
 
 async def triage(request: TriageRequest):
     text = normalize(request.symptoms)
     # Tín hiệu khẩn cấp ưu tiên hơn gợi ý dịch vụ, không khẳng định nguyên nhân bệnh.
     urgent = any(word in text for word in ('kho tho', 'kho nuot', 'sung co', 'sung mat', 'chay mau khong cam', 'bat tinh'))
-    groups = [(['dau', 'sau rang', 'buot'], ['kham', 'tuy', 'tram'], 'Đau hoặc ê buốt có thể liên quan nhiều vấn đề răng miệng; cần khám để xác định nguyên nhân.'),
-              (['loi', 'nuou', 'cao rang', 'hoi mieng'], ['cao voi', 'nha chu', 'kham'], 'Triệu chứng vùng nướu cần được bác sĩ kiểm tra trực tiếp.'),
-              (['mat rang', 'implant'], ['implant', 'phuc hinh', 'kham'], 'Nhu cầu phục hồi răng cần đánh giá tình trạng răng và mô nâng đỡ.'),
-              (['nieng', 'lech', 'ho rang'], ['nieng', 'chinh nha', 'kham'], 'Bác sĩ cần đánh giá khớp cắn trước khi tư vấn chỉnh nha.'),
-              (['rang khon'], ['rang khon', 'nho', 'kham'], 'Vùng răng khôn cần thăm khám trước khi quyết định xử trí.')]
-    matches = [(keys, words, summary) for keys, words, summary in groups if any(key in text for key in keys)]
-    words = [word for _, hints, _ in matches for word in hints] or ['kham', 'tong quat']
-    scores = [(sum(word in normalize(service.TenDichVu) for word in words), service) for service in request.services]
-    scores.sort(key=lambda item: -item[0])
-    chosen = scores[0][1] if scores and scores[0][0] > 0 and not urgent else None
-    lines = ['Chuẩn bị danh sách thuốc đang dùng, bệnh nền và dị ứng để trao đổi với bác sĩ.',
-        'Ghi nhớ thời điểm khởi phát và yếu tố làm triệu chứng tăng hoặc giảm.', 'Không tự dùng kháng sinh hoặc thay đổi thuốc đang điều trị theo nội dung tư vấn này.']
-    result = {'summary': matches[0][2] if matches else 'Chưa đủ thông tin để nhận định; nên đặt lịch khám nha khoa trực tiếp.',
-            'urgency': 'urgent' if urgent else 'routine',
-            'warning': 'Có dấu hiệu cần đánh giá khẩn: hãy đến cơ sở cấp cứu ngay, không chờ đặt lịch trực tuyến.' if urgent else 'Nếu khó thở, khó nuốt, sưng lan mặt/cổ hoặc chảy máu không cầm, cần đi cấp cứu ngay.',
-            'service': chosen.model_dump() if chosen else None, 'preparation': lines, 'disclaimer': DISCLAIMER, 'llmUsed': False}
     settings = get_settings()
-    reason = 'missing_api_key' if not settings.api_key else 'unsupported_provider' if settings.provider not in ('gemini', 'openai', 'openai-compatible') else 'missing_model' if not settings.model else None
-    # Không trì hoãn cảnh báo cấp cứu để chờ LLM.
-    if urgent:
-        reason = 'emergency_rules'
-    if reason is None:
-        analysis, reason = await analyze_triage(request.symptoms, [service.model_dump() for service in request.services], settings)
-        if analysis:
-            selected = next((service.model_dump() for service in request.services if service.IdDichVu == analysis.serviceId), None)
-            result.update(summary=analysis.summary, urgency=analysis.urgency, service=selected if analysis.urgency!='urgent' else None,
-                          preparation=analysis.preparation, warning=analysis.warning + ' ' + result['warning'], llmUsed=True)
-    result['metadata'] = {'llmUsed': result['llmUsed'], 'model': settings.model if result['llmUsed'] else None, 'fallbackReason': reason}
-    return result
+    require_provider(settings)
+    analysis, _ = await analyze_triage(request.symptoms, [service.model_dump() for service in request.services], settings)
+    if analysis is None:
+        raise provider_error()
+    selected = next((service.model_dump() for service in request.services if service.IdDichVu == analysis.serviceId), None)
+    return {'summary': analysis.summary, 'urgency': 'urgent' if urgent else analysis.urgency,
+            'warning': analysis.warning + (' Có dấu hiệu cần đánh giá khẩn: hãy đến cơ sở cấp cứu ngay, không chờ đặt lịch trực tuyến.' if urgent else ''), 'service': None if urgent or analysis.urgency=='urgent' else selected,
+            'preparation': analysis.preparation, 'disclaimer': DISCLAIMER, 'llmUsed': True,
+            'metadata': {'llmUsed': True, 'model': settings.model, 'fallbackReason': None}}
+
 
 
 async def care_guide(request: CareRequest):

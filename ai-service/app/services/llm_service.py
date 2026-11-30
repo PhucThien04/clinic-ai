@@ -1,3 +1,4 @@
+from app.services.ai_errors import require_provider, provider_error
 import asyncio
 import json
 from app.services.provider_utils import gemini_request_options, log_provider_failure
@@ -10,8 +11,7 @@ from app.schemas import AnalyzeRequest, ResultBlock, ResultEnvelope
 
 
 async def generate_results(request: AnalyzeRequest, source: list[ResultBlock], settings: Settings) -> tuple[list[ResultBlock], bool]:
-    if not settings.api_key or not settings.model or settings.provider not in ('gemini', 'openai', 'openai-compatible'):
-        return source, False
+    require_provider(settings)
     # Dòng hành chính chỉ hiển thị cục bộ, không gửi tên/năm sinh tới provider.
     administrative_line, _, summary = source[0].NoiDung.partition('\n')
     provider_source = [source[0].model_copy(update={'NoiDung': summary}), *source[1:]]
@@ -35,14 +35,14 @@ async def generate_results(request: AnalyzeRequest, source: list[ResultBlock], s
                     response.raise_for_status()
                     content = response.json()['choices'][0]['message']['content']
                 if not isinstance(content, str) or len(content) > 160000:
-                    return source, False
+                    raise provider_error()
                 parsed = ResultEnvelope.model_validate(json.loads(content))
                 # Chặn dữ kiện bịa thêm và cả việc làm mất cảnh báo/tiền sử: so sánh nguyên văn từng dòng.
                 for result, original in zip(parsed.ketQua, provider_source):
                     if sorted(result.NoiDung.splitlines()) != sorted(original.NoiDung.splitlines()):
-                        return source, False
+                        raise provider_error()
                 parsed.ketQua[0].NoiDung = administrative_line + '\n' + parsed.ketQua[0].NoiDung
                 return parsed.ketQua, True
     except (httpx.HTTPError, httpx.InvalidURL, TimeoutError, ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
         log_provider_failure(error, settings.provider)
-        return source, False
+        raise provider_error()
