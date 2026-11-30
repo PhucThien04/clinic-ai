@@ -376,6 +376,7 @@ exports.getExamHistoriesByProfile = async (req, res) => {
       SELECT 
         d.IdLichDat AS "IdLichDat",
         c.IdChiTietLD AS "IdChiTietLD",
+        h.IdHoSoBenhNhan AS "IdHoSoBenhNhan",
         TO_CHAR(l.NgayLamViec, 'DD/MM/YYYY') AS "NgayKham",
         l.GioBatDau AS "GioBatDau",
         bs.HoTen AS "TenBacSi",
@@ -386,6 +387,8 @@ exports.getExamHistoriesByProfile = async (req, res) => {
         h.ChuanDoan AS "ChuanDoan",
         h.KetLuan AS "KetLuan",
         h.NhietDo AS "NhietDo",
+        h.HuyetApTamThu AS "HuyetApTamThu", h.HuyetApTamTruong AS "HuyetApTamTruong",
+        h.NhipTim AS "NhipTim", h.NhipTho AS "NhipTho",h.CanNang AS "CanNang",h.ChieuCao AS "ChieuCao",
         CASE 
           WHEN h.HuyetApTamThu IS NOT NULL AND h.HuyetApTamTruong IS NOT NULL 
           THEN CONCAT(h.HuyetApTamThu, '/', h.HuyetApTamTruong, ' mmHg')

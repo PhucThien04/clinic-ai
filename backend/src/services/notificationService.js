@@ -54,6 +54,31 @@ exports.getNotifications = async user => {
       FROM LICHLAMVIEC WHERE NgayLamViec=${today} ORDER BY ThoiDiemCapNhat DESC,GioBatDau LIMIT 5`)).rows;
     for(const row of rows)add(`schedule:${row.Id}:${row.Status}`,'Ca làm việc hôm nay',`${row.Time} · ${row.Status}`,'info','schedule','/staff',row.Timestamp);
   }
+  if(role==='Bệnh nhân'){
+    const reminders=(await pool.query(`SELECT DISTINCT ON (h.LoaiThongTin,COALESCE(nt.HoTen,''),COALESCE(nt.MoiQuanHe,''))
+      c.IdChiTietLD AS "Id",l.IdBacSi AS "DoctorId",bs.HoTen AS "Doctor",h.LoaiThongTin AS "Kind",
+      ${iso('GREATEST(d.ThoiDiemCapNhat,h.ThoiDiemCapNhat)')} AS "Timestamp",
+      CASE WHEN h.LoaiThongTin=0 THEN tk.HoTen ELSE nt.HoTen END AS "Name",
+      (l.NgayLamViec<=${today}-170) AS "Periodic"
+      FROM CHITIETLICHDAT c JOIN LICHDAT d ON d.IdLichDat=c.IdLichDat
+      JOIN LICHLAMVIEC l ON l.IdLichLamViec=c.IdLichLamViec JOIN HOSOBENHNHAN h ON h.IdHoSoBenhNhan=c.IdHoSoBenhNhan
+      JOIN TAIKHOAN tk ON tk.IdTaiKhoan=h.IdTaiKhoan JOIN TAIKHOAN bs ON bs.IdTaiKhoan=l.IdBacSi
+      LEFT JOIN THONGTINNGUOITHAN nt ON nt.IdHoSoBenhNhan=h.IdHoSoBenhNhan
+      WHERE h.IdTaiKhoan=$1 AND d.IdTaiKhoan=$1 AND d.TrangThai='Hoàn thành' AND l.NgayLamViec<=${today}
+      AND (l.NgayLamViec<=${today}-170 OR h.KetLuan ~* '(tái khám|cắt chỉ|tai kham|cat chi)')
+      AND NOT EXISTS(SELECT 1 FROM CHITIETLICHDAT nc JOIN LICHDAT nd ON nd.IdLichDat=nc.IdLichDat
+        JOIN LICHLAMVIEC nl ON nl.IdLichLamViec=nc.IdLichLamViec JOIN HOSOBENHNHAN nh ON nh.IdHoSoBenhNhan=nc.IdHoSoBenhNhan
+        LEFT JOIN THONGTINNGUOITHAN nn ON nn.IdHoSoBenhNhan=nh.IdHoSoBenhNhan
+        WHERE nh.IdTaiKhoan=h.IdTaiKhoan AND nh.LoaiThongTin=h.LoaiThongTin AND nd.TrangThai<>'Đã hủy'
+        AND (h.LoaiThongTin=0 OR (nn.HoTen=nt.HoTen AND nn.MoiQuanHe=nt.MoiQuanHe))
+        AND (nl.NgayLamViec,nl.GioBatDau)>(l.NgayLamViec,l.GioBatDau))
+      ORDER BY h.LoaiThongTin,COALESCE(nt.HoTen,''),COALESCE(nt.MoiQuanHe,''),l.NgayLamViec DESC,c.IdChiTietLD LIMIT 5`,[user.IdTaiKhoan])).rows;
+    for(const row of reminders){
+      const reason=row.Periodic?'Tái khám nha khoa định kỳ':'Liên hệ xác nhận lịch tái khám / cắt chỉ theo kết luận';
+      add(`recall:${row.Id}`,'Nhắc tái khám',`${row.Name||'Bệnh nhân'} · ${reason} · Bác sĩ ${row.Doctor}.`,
+        'info','recall',`/patient-appointments?doctorId=${encodeURIComponent(row.DoctorId.trim())}&reason=${encodeURIComponent(reason)}`,row.Timestamp,3);
+    }
+  }
   if(role==='Admin'){
     const rows=(await pool.query(`SELECT IdTaiKhoan AS "Id",HoTen AS "Name",VaiTro AS "Role",TrangThai AS "Status",${iso('ThoiDiemCapNhat')} AS "Timestamp"
       FROM TAIKHOAN ORDER BY ThoiDiemCapNhat DESC,IdTaiKhoan DESC LIMIT 8`)).rows;

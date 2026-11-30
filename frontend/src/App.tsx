@@ -9,12 +9,12 @@ import ServicesPage from "./pages/home/ServicesPage/ServicesPage";
 import EventsPage from "./pages/home/EventsPage/EventsPage";
 import Profile from "./pages/auth/Profile";
 import PatientAppointments from "./pages/patient/PatientAppointments";
-import PatientMedicalHistory from "./pages/patient/PatientMedicalHistory";
 import StaffWorkspace from './pages/staff/StaffWorkspace';
 import AdminUsers from './pages/admin/AdminUsers';
-import ClinicManagement from './pages/owner/ClinicManagement';
 import {ClinicalAccess} from './components/clinical/ClinicalAccess';
 const DoctorExam=lazy(()=>import('./pages/doctor/DoctorExam'));
+const PatientMedicalHistory=lazy(()=>import('./pages/patient/PatientMedicalHistory'));
+const ClinicManagement=lazy(()=>import('./pages/owner/ClinicManagement'));
 
 export default function App(): React.JSX.Element {
   return (
@@ -65,14 +65,14 @@ export default function App(): React.JSX.Element {
         />
         <Route path="/profile" element={<Profile />} />
         <Route path="/patient-appointments" element={<ClinicalAccess roles={['Bệnh nhân']}><PatientAppointments /></ClinicalAccess>} />
-        <Route path="/patient-history" element={<ClinicalAccess roles={['Bệnh nhân']}><PatientMedicalHistory /></ClinicalAccess>} />
+        <Route path="/patient-history" element={<ClinicalAccess roles={['Bệnh nhân']}><Suspense fallback={<p role="status" className="p-6 text-sky-700">Đang tải hồ sơ sức khỏe...</p>}><PatientMedicalHistory /></Suspense></ClinicalAccess>} />
 
         {/* Các trang Nghiệp vụ Nội bộ (Sử dụng DashboardLayout bên trong component của chúng) */}
         <Route path="/nurse" element={<ClinicalAccess roles={['Y tá']}><NurseExam /></ClinicalAccess>} />
         <Route path="/doctor" element={<ClinicalAccess roles={['Bác sĩ']}><Suspense fallback={<p role="status" className="p-6 text-sky-600">Đang tải phòng khám Bác sĩ...</p>}><DoctorExam /></Suspense></ClinicalAccess>} />
         <Route path="/staff" element={<ClinicalAccess roles={['Nhân viên']}><StaffWorkspace /></ClinicalAccess>} />
         <Route path="/admin/users" element={<ClinicalAccess roles={['Admin']}><AdminUsers /></ClinicalAccess>} />
-        <Route path="/owner/clinic" element={<ClinicalAccess roles={['Chủ phòng khám']}><ClinicManagement /></ClinicalAccess>} />
+        <Route path="/owner/clinic" element={<ClinicalAccess roles={['Chủ phòng khám']}><Suspense fallback={<p role="status" className="p-6 text-sky-700">Đang tải quản lý phòng khám...</p>}><ClinicManagement /></Suspense></ClinicalAccess>} />
       </Routes>
     </Router>
   );

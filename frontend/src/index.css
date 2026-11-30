@@ -1,1 +1,6 @@
 @import "tailwindcss";
+@media print {
+  @page { size: A4; margin: 15mm; }
+  body:has(> #exam-print-root) > :not(#exam-print-root) { display: none !important; }
+  #exam-print-root { position: static; overflow: visible; }
+}

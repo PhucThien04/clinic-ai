@@ -1,5 +1,6 @@
 import {getApiErrorMessage} from '../utils/apiErrors';
-import { useState, useEffect, useCallback } from "react";
+import type {VitalHistoryPoint} from '../utils/vitalChartUtils';
+import { useState, useEffect, useCallback, useRef } from "react";
 import { authService } from "../services/authService";
 import { patientService } from "../services/patientService";
 import { getProfileDeletionErrorMessage } from "../utils/patientActionErrors";
@@ -27,7 +28,8 @@ export interface ChronicDiseaseRecord {
   TenNguoiGhiNhan?: string;
 }
 
-interface MedicalHistoryRecord {
+interface MedicalHistoryRecord extends VitalHistoryPoint {
+  IdHoSoBenhNhan: string;
   IdLichDat: string;
   IdChiTietLD: string;
   NgayKham: string;
@@ -50,6 +52,8 @@ export function usePatientHistory() {
   >([]);
   const [examHistory, setExamHistory] = useState<MedicalHistoryRecord[]>([]);
   const [selectedProfileId, setSelectedProfileId] = useState<string>("");
+  const detailsRequest=useRef(0);
+  const invalidateDetails=useCallback(()=>{detailsRequest.current++;},[]);
   const [loading, setLoading] = useState(false);
   const currentUser = authService.getCurrentUser();
 
@@ -70,20 +74,21 @@ export function usePatientHistory() {
 
   const fetchProfileDetails = useCallback(async (profileId: string) => {
     if (!profileId) return;
+    const version=++detailsRequest.current;
     try {
       setLoading(true);
+      setExamHistory([]);setChronicDiseases([]);
       const [resChronic, resExams] = await Promise.all([
         patientService.getHistories(profileId),
         patientService.getExamHistories(profileId).catch(
           () => ({ data: [] }),
         ),
       ]);
-      setChronicDiseases(resChronic.data || []);
-      setExamHistory(resExams.data || []);
+      if(version===detailsRequest.current){setChronicDiseases(resChronic.data || []);setExamHistory(resExams.data || []);}
     } catch (error) {
-      console.error("Lỗi tải dữ liệu tiền sử và lịch sử khám:", error);
+      if(version===detailsRequest.current)console.error("Lỗi tải dữ liệu tiền sử và lịch sử khám:", error);
     } finally {
-      setLoading(false);
+      if(version===detailsRequest.current)setLoading(false);
     }
   },[]);
 
@@ -205,8 +210,8 @@ export function usePatientHistory() {
   }, [fetchProfiles]);
 
   useEffect(() => {
-    let active=true;queueMicrotask(()=>{if(active&&selectedProfileId)void fetchProfileDetails(selectedProfileId);});return()=>{active=false;};
-  }, [selectedProfileId,fetchProfileDetails]);
+    let active=true;queueMicrotask(()=>{if(active&&selectedProfileId)void fetchProfileDetails(selectedProfileId);});return()=>{active=false;invalidateDetails();};
+  }, [selectedProfileId,fetchProfileDetails,invalidateDetails]);
 
   return {
     profiles,

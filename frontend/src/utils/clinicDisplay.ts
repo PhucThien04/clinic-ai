@@ -1,15 +1,17 @@
 import type {ClinicInfo} from '../services/clinicService';
 import {formatClinicHours} from './dateUtils';
 
-export const fallbackServices = ['Khám răng tổng quát', 'Chăm sóc răng miệng', 'Điều trị nha khoa', 'Tư vấn thẩm mỹ nụ cười'];
+export const fallbackServices = ['Danh mục dịch vụ đang được cập nhật'];
 
 export const getClinicDisplay = (info: ClinicInfo|null) => ({
   name: info?.TenPhongKham || 'Nha Khoa Đức Tín',
   description: info?.GioiThieu || 'Đồng hành cùng bạn trong việc chăm sóc sức khỏe răng miệng, từ thăm khám, tư vấn đến theo dõi quá trình điều trị.',
-  address: info?.DiaChi || '54 Nguyễn Lương Bằng, Liên Chiểu, Đà Nẵng',
-  phone: info?.SoDienThoai || '0236 388 888',
-  email: info?.Email || 'contact@nhakhoaductin.com',
-  hours: formatClinicHours(info?.GioMoCua, info?.GioDongCua),
+  address: info?.DiaChi || 'Địa chỉ đang được cập nhật',
+  phone: info?.SoDienThoai || 'Hotline đang được cập nhật',
+  phoneHref: info?.SoDienThoai ? `tel:${info.SoDienThoai}` : undefined,
+  email: info?.Email || 'Email đang được cập nhật',
+  emailHref: info?.Email ? `mailto:${info.Email}` : undefined,
+  hours: info?.GioMoCua&&info?.GioDongCua?formatClinicHours(info.GioMoCua, info.GioDongCua):'Giờ làm việc đang được cập nhật',
 });
 
 export const formatServicePrice = (price: string) => {

@@ -1,4 +1,5 @@
 import API from './api';
+import {getClinicAnalytics} from './clinicAnalyticsService';
 import type {ClinicInfo} from './clinicService';
 export interface ClinicService {HinhAnh?:string|null;IdDichVu:string;IdPhongKham:string;TenDichVu:string;MoTa:string|null;Gia:string;TrangThai:string}
 export interface ClinicEvent {HinhAnh?:string|null;IdSuKien:string;IdPhongKham:string;TieuDe:string;NoiDung:string;TrangThai:string;ThoiGianBatDau:string|null;ThoiGianKetThuc:string|null}
@@ -6,6 +7,7 @@ export type ClinicPayload=Pick<ClinicInfo,'TenPhongKham'|'DiaChi'|'SoDienThoai'|
 export interface ServicePayload {HinhAnh:string;TenDichVu:string;MoTa:string;Gia:string;TrangThai:string}
 export interface EventPayload {HinhAnh:string;TieuDe:string;NoiDung:string;TrangThai:string;ThoiGianBatDau:string;ThoiGianKetThuc:string}
 export const clinicManageService={
+  getAnalytics:getClinicAnalytics,
   deleteService:(id:string)=>API.delete(`/clinic/services/${encodeURIComponent(id)}`),
   deleteEvent:(id:string)=>API.delete(`/clinic/events/${encodeURIComponent(id)}`),
   getInfo:async()=>(await API.get<ClinicInfo|null>('/clinic/info')).data,

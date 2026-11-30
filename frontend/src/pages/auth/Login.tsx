@@ -1,6 +1,7 @@
 import {getApiErrorMessage} from '../../utils/apiErrors';
 import React, { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, useLocation, Link } from "react-router-dom";
+import {safeReturnPath} from '../../utils/bookingIntent';
 import { authService } from "../../services/authService";
 import { LogIn, Lock, User, AlertCircle } from "lucide-react";
 
@@ -12,6 +13,7 @@ export default function Login(): React.JSX.Element {
   const [error, setError] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setCredentials({ ...credentials, [e.target.name]: e.target.value });
@@ -24,7 +26,7 @@ export default function Login(): React.JSX.Element {
 
     try {
       await authService.login(credentials);
-      navigate("/");
+      navigate(safeReturnPath(location.search));
     } catch (err: unknown) {
       setError(
         getApiErrorMessage(err,"Tên tài khoản hoặc mật khẩu không chính xác!"),

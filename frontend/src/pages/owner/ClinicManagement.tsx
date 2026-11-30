@@ -1,4 +1,5 @@
 import {ImageUploadField} from '../../components/management/ImageUploadField';
+import {ClinicAnalyticsPanel} from '../../components/management/ClinicAnalyticsPanel';
 import {MediaImage} from '../../components/management/MediaImage';
 import DashboardLayout from '../../components/DashboardLayout/DashboardLayout';
 import {Plus,RefreshCw,Pencil,Trash2} from 'lucide-react';
@@ -12,9 +13,9 @@ export default function ClinicManagement(){
   const owner=useClinicManagement();
   return <DashboardLayout><div className="mx-auto max-w-7xl space-y-5">
     <header className="flex flex-wrap justify-between gap-3"><div><h1 className="text-2xl font-bold text-slate-900">Quản lý phòng khám</h1><p className="mt-1 text-sm text-slate-500">Cập nhật thông tin phòng khám, danh mục dịch vụ và chương trình ưu đãi.</p></div><IconButton label="Tải lại" icon={RefreshCw} spinning={owner.loading} disabled={owner.loading||owner.saving} onClick={()=>void owner.load()}/></header>
-    <ManagementTabs value={owner.tab} onChange={owner.switchTab} disabled={owner.saving} tabs={[{value:'info',label:'Thông tin phòng khám'},{value:'services',label:'Danh mục dịch vụ'},{value:'events',label:'Sự kiện & Ưu đãi'}]}/>
+    <ManagementTabs value={owner.tab} onChange={owner.switchTab} disabled={owner.saving} tabs={[{value:'info',label:'Thông tin phòng khám'},{value:'services',label:'Danh mục dịch vụ'},{value:'events',label:'Sự kiện & Ưu đãi'},{value:'analytics',label:'Báo cáo & Thống kê'}]}/>
     <ManagementMessages error={owner.error} message={owner.message} loading={owner.loading}/>
-    {owner.tab==='info'?<div className="w-full"><ManagementForm columns={2} submitLabel="Lưu thông tin phòng khám" title="Thông tin phòng khám hiện tại" values={owner.info} onChange={owner.changeInfo} onSubmit={owner.saveInfo} saving={owner.saving||owner.loading} fields={[
+    {owner.tab==='analytics'?<ClinicAnalyticsPanel refreshKey={owner.analyticsVersion}/>:owner.tab==='info'?<div className="w-full"><ManagementForm columns={2} submitLabel="Lưu thông tin phòng khám" title="Thông tin phòng khám hiện tại" values={owner.info} onChange={owner.changeInfo} onSubmit={owner.saveInfo} saving={owner.saving||owner.loading} fields={[
       {name:'TenPhongKham',label:'Tên phòng khám'},{name:'SoDienThoai',label:'Số điện thoại (10 chữ số)',type:'tel',maxLength:10,pattern:'[0-9]{10}'},
       {name:'Email',label:'Email',type:'email',maxLength:100},{name:'DiaChi',label:'Địa chỉ'},
       {name:'GioMoCua',label:'Giờ mở cửa',type:'time',required:false},{name:'GioDongCua',label:'Giờ đóng cửa',type:'time',required:false},

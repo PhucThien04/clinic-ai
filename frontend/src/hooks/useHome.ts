@@ -3,6 +3,7 @@ import {useNavigate} from 'react-router-dom';
 import {useClinic} from './useClinic';
 import {useCurrentUser} from './useCurrentUser';
 import {getActorWorkspace} from '../utils/managementConfig';
+import {bookingLink,loginForBooking} from '../utils/bookingIntent';
 
 export function useHome() {
   const clinic = useClinic();
@@ -12,7 +13,7 @@ export function useHome() {
   const totalSlides = Math.max(1, Math.ceil(clinic.services.length / 4));
   const currentSlide = Math.min(serviceIndex, totalSlides - 1);
   const handleBooking = (defaultReason = 'Đăng ký khám tổng quát') => {
-    if (!user) navigate('/login');
+    if (!user) navigate(loginForBooking(bookingLink(defaultReason)));
     else if (user.VaiTro === 'Bệnh nhân') navigate('/patient-appointments', {state: {defaultReason}});
     else navigate(getActorWorkspace(user.VaiTro)?.path || '/profile');
   };

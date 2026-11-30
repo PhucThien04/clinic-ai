@@ -82,4 +82,5 @@ async function saveResult(body){
     return insertResult(client,id,body.LoaiKetQua,body.NoiDung.trim());
   });
 }
-module.exports={analyzeExam,getResults,saveResult};
+const patientAssistant=require('./patientAIService');
+module.exports={analyzeExam,getResults,saveResult,triage:patientAssistant.triage,careGuide:patientAssistant.careGuide};

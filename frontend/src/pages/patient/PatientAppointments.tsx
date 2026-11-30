@@ -1,4 +1,5 @@
 import React from "react";
+import {PatientTriageWidget} from '../../components/clinical/PatientTriageWidget';
 import DashboardLayout from "../../components/DashboardLayout/DashboardLayout";
 import {
   Calendar,
@@ -16,6 +17,7 @@ import { formatDate } from "../../utils/dateUtils";
 
 export default function PatientAppointments(): React.JSX.Element {
   const {
+    preferredDoctor,clearDoctorPreference,
     profiles,
     appointmentTab,setAppointmentTab,appointmentStatusTabs,filteredAppointments,
     availableDates,
@@ -50,6 +52,7 @@ export default function PatientAppointments(): React.JSX.Element {
           </p>
         </div>
 
+        {preferredDoctor&&<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-800"><p>Đang ưu tiên ca còn trống của bác sĩ đã điều trị. Nếu chưa có ca phù hợp, bạn có thể xem bác sĩ khác hoặc liên hệ phòng khám.</p><button type="button" onClick={clearDoctorPreference} className="shrink-0 font-semibold underline">Xem tất cả bác sĩ</button></div>}
         {status.msg && (
           <div
             className={`flex items-center gap-2 [padding:12px_16px] rounded-[8px] [border:1px_solid_transparent] ${status.type === "success" ? "[background:#dcfce7] [color:#166534] [border-color:#bbf7d0]" : "bg-red-100 [color:#991b1b] [border-color:#fecaca]"}`}
@@ -312,6 +315,7 @@ export default function PatientAppointments(): React.JSX.Element {
           </section>
         </div>
       )}
+      <PatientTriageWidget/>
     </DashboardLayout>
   );
 }

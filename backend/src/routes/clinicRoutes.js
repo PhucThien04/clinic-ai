@@ -5,6 +5,7 @@ const {verifyToken,requireRoles}=require('../middlewares/authMiddleware');
 const manage=[verifyToken,requireRoles('Chủ phòng khám','Admin')];
 const optionalManage=(req,res,next)=>req.query.manage==='true'?verifyToken(req,res,()=>manage[1](req,res,next)):next();
 router.get('/info',clinicController.getClinicInfo);
+router.get('/analytics',...manage,clinicController.getAnalytics);
 router.put('/services/:id',...manage,clinicController.updateService);
 router.put('/events/:id',...manage,clinicController.updateEvent);
 router.delete('/services/:id',...manage,clinicController.deleteService);

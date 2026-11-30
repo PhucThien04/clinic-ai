@@ -1,4 +1,5 @@
 import API from './api';
+import type {VitalHistoryPoint} from '../utils/vitalChartUtils';
 
 type ClinicalNumber = number | string | null;
 
@@ -34,7 +35,7 @@ interface ChronicDiseaseItem {
   TenNguoiGhiNhan: string | null;
 }
 
-interface PastExamItem {
+interface PastExamItem extends VitalHistoryPoint {
   IdChiTietLD: string;
   IdHoSoBenhNhan: string;
   NgayLamViec: string;

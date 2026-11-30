@@ -10,7 +10,8 @@ const emptyService:ServicePayload={HinhAnh:'',TenDichVu:'',MoTa:'',Gia:'0',Trang
 const emptyEvent:EventPayload={HinhAnh:'',TieuDe:'',NoiDung:'',TrangThai:'Hiển thị',ThoiGianBatDau:'',ThoiGianKetThuc:''};
 export function useClinicManagement(){
   const [searchParams,setSearchParams]=useSearchParams();
-  const requestedTab=searchParams.get('tab');const tab=requestedTab==='services'||requestedTab==='events'?requestedTab:'info';
+  const [analyticsVersion,setAnalyticsVersion]=useState(0);
+  const requestedTab=searchParams.get('tab');const tab=requestedTab==='services'||requestedTab==='events'||requestedTab==='analytics'?requestedTab:'info';
   const [uploadingMedia,setUploadingMedia]=useState(false);const action=useManagementAction();const {setError,setMessage}=action;const [loading,setLoading]=useState(false);
   const [info,setInfo]=useState(emptyInfo);const [services,setServices]=useState<ClinicService[]>([]);const [events,setEvents]=useState<ClinicEvent[]>([]);
   const [serviceForm,setServiceForm]=useState(emptyService);const [eventForm,setEventForm]=useState(emptyEvent);
@@ -19,7 +20,7 @@ export function useClinicManagement(){
     const [clinic,services,events]=await Promise.all([clinicManageService.getInfo(),clinicManageService.getServices(),clinicManageService.getEvents()]);
     setInfo(clinic?{TenPhongKham:clinic.TenPhongKham,DiaChi:clinic.DiaChi,SoDienThoai:clinic.SoDienThoai,Email:clinic.Email,GioiThieu:clinic.GioiThieu||'',GioMoCua:clinic.GioMoCua?.slice(0,5)||'',GioDongCua:clinic.GioDongCua?.slice(0,5)||''}:emptyInfo);
     setServices(services);setEvents(events);setError('');
-  }catch(error){setError(clinicalError(error));}finally{setLoading(false);}},[setError]);
+  }catch(error){setError(clinicalError(error));}finally{setLoading(false);setAnalyticsVersion(version=>version+1);}},[setError]);
   useEffect(()=>{let active=true;queueMicrotask(()=>{if(active)void load();});return()=>{active=false;};},[load]);
   const changeInfo=(name:string,value:string)=>setInfo(previous=>({...previous,[name]:value}));
   const changeService=(name:string,value:string)=>setServiceForm(previous=>({...previous,[name]:value}));
@@ -39,5 +40,5 @@ export function useClinicManagement(){
   };
   useEffect(()=>{let active=true;queueMicrotask(()=>{if(active){setFormOpen(false);setEditingId(null);setError('');setMessage('');}});return()=>{active=false;};},[tab,setError,setMessage]);
   const switchTab=(tab:string)=>{const params=new URLSearchParams(searchParams);if(tab==='info')params.delete('tab');else params.set('tab',tab);setSearchParams(params);};
-  return {...action,uploadingMedia,setUploadingMedia,deleteService,deleteEvent,tab,switchTab,loading,info,services,events,serviceForm,eventForm,editingId,formOpen,setFormOpen,changeInfo,changeService,changeEvent,openService,openEvent,saveInfo,saveService,saveEvent,load};
+  return {...action,analyticsVersion,uploadingMedia,setUploadingMedia,deleteService,deleteEvent,tab,switchTab,loading,info,services,events,serviceForm,eventForm,editingId,formOpen,setFormOpen,changeInfo,changeService,changeEvent,openService,openEvent,saveInfo,saveService,saveEvent,load};
 }

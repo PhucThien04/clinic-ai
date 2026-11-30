@@ -1,5 +1,5 @@
-import {Link} from 'react-router-dom';
-import {ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Clock, Heart, MapPin, PhoneCall, Stethoscope, Tag} from 'lucide-react';
+﻿import {Link} from 'react-router-dom';
+import {ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Clock, Heart, MapPin, PhoneCall, Stethoscope, Tag, ShieldCheck,FolderHeart,Sparkles,ReceiptText} from 'lucide-react';
 import {PublicEventCard} from '../../components/management/PublicEventCard';
 import {MediaImage} from '../../components/management/MediaImage';
 import {useHome} from '../../hooks/useHome';
@@ -10,13 +10,13 @@ export default function Home() {
   const home = useHome();
   const clinic = getClinicDisplay(home.clinicInfo);
   return <div className="space-y-14 sm:space-y-16">
-    <section className="relative overflow-hidden rounded-3xl bg-linear-to-br from-sky-600 to-teal-600 px-6 py-10 text-white shadow-xl shadow-sky-600/15 sm:p-10 lg:p-12">
+    <section className="relative overflow-hidden rounded-3xl bg-linear-to-br from-blue-900 via-sky-800 to-sky-700 px-6 py-10 text-white shadow-xl shadow-sky-600/15 sm:p-10 lg:p-12">
       <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-32 h-96 w-96 rounded-full border-40 border-white/5"/>
       <div className="relative grid items-center gap-10 lg:grid-cols-[1.2fr_0.8fr]">
         <div className="min-w-0">
           <span className="mb-5 inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-xs font-semibold"><Heart size={15}/>Chăm sóc nụ cười, đồng hành cùng bạn</span>
           <p className="mb-3 text-sm font-semibold tracking-wide text-sky-100">{clinic.name}</p>
-          <h1 className="max-w-2xl text-3xl font-extrabold leading-tight sm:text-4xl lg:text-5xl">Nụ cười khỏe mạnh.<br/>An tâm mỗi lần thăm khám.</h1>
+          <h1 className="max-w-2xl text-3xl font-extrabold leading-tight sm:text-4xl lg:text-5xl">Chăm sóc nụ cười.<br/><span className="text-teal-200">Đồng hành từng bước.</span></h1>
           <p className="mt-5 max-w-xl text-base leading-7 text-sky-50">{clinic.description}</p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             {home.canBook && <button type="button" onClick={() => home.handleBooking()} className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-6 py-3 font-bold text-sky-600 shadow-sm transition hover:-translate-y-0.5 hover:bg-sky-50"><CalendarDays size={19}/>Đặt lịch khám ngay</button>}
@@ -24,7 +24,7 @@ export default function Home() {
           </div>
         </div>
         <div className="min-w-0 rounded-2xl border border-white/20 bg-white/10 p-6 backdrop-blur-sm">
-          <div className="mb-6 flex items-center gap-3"><span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white text-sky-600"><PhoneCall size={23}/></span><div className="min-w-0"><p className="text-sm text-sky-100">Liên hệ phòng khám</p><a href={`tel:${clinic.phone}`} className="break-words text-2xl font-bold text-white">{clinic.phone}</a></div></div>
+          <div className="mb-6 flex items-center gap-3"><span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white text-sky-600"><PhoneCall size={23}/></span><div className="min-w-0"><p className="text-sm text-sky-100">Liên hệ phòng khám</p><a href={clinic.phoneHref} className="break-words text-2xl font-bold text-white">{clinic.phone}</a></div></div>
           <div className="space-y-4 border-t border-white/20 pt-5 text-sm">
             <p className="flex items-start gap-3"><Clock size={18} className="shrink-0"/><span><span className="block text-sky-100">Giờ làm việc</span><strong className="mt-1 block text-base">{clinic.hours}</strong></span></p>
             <p className="flex items-start gap-3 leading-6"><MapPin size={18} className="mt-1 shrink-0"/>{clinic.address}</p>
@@ -36,6 +36,16 @@ export default function Home() {
 
     {home.error && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{home.error} Bạn vẫn có thể liên hệ phòng khám để được hỗ trợ.</p>}
 
+    <section className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8"><div className="mb-6"><p className="text-xs font-bold uppercase tracking-widest text-sky-700">Chủ động trong mỗi lần thăm khám</p><h2 className="mt-2 text-2xl font-bold text-blue-900">Trải nghiệm chăm sóc dành cho bạn</h2></div>
+      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">{[
+        {icon:ShieldCheck,title:'Vô trùng an toàn',text:'Trao đổi trực tiếp với phòng khám về quy trình vô trùng và chuẩn bị trước thủ thuật.'},
+        {icon:FolderHeart,title:'Hồ sơ điện tử gia đình',text:'Quản lý hồ sơ của bạn, người thân và theo dõi từng lượt khám.'},
+        {icon:Sparkles,title:'Hỗ trợ sàng lọc lâm sàng',text:'Trợ lý AI hỗ trợ bác sĩ tổng hợp dữ liệu; quyết định điều trị thuộc về bác sĩ.'},
+        {icon:ReceiptText,title:'Chi phí minh bạch',text:'Xem giá dịch vụ niêm yết và trao đổi kế hoạch chăm sóc trước khi đặt lịch.'},
+      ].map(item=><article key={item.title}><item.icon size={26} className="mb-3 text-teal-600"/><h3 className="font-bold text-blue-900">{item.title}</h3><p className="mt-2 text-sm leading-6 text-slate-500">{item.text}</p></article>)}</div>
+      <ol className="mt-7 grid gap-3 border-t border-slate-200 pt-6 text-sm sm:grid-cols-3">{['Chọn dịch vụ & đặt lịch','Thăm khám & tư vấn trực tiếp','Theo dõi hồ sơ & tái khám'].map((step,index)=><li key={step} className="flex items-center gap-3"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sky-50 font-bold text-sky-700">{index+1}</span><span className="font-semibold text-slate-700">{step}</span></li>)}</ol>
+    </section>
+
     <section aria-labelledby="home-services-title">
       <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div><p className="mb-2 text-xs font-bold uppercase tracking-widest text-teal-600">Chăm sóc phù hợp với bạn</p><h2 id="home-services-title" className="text-2xl font-bold text-slate-900 sm:text-3xl">Dịch vụ nha khoa</h2><p className="mt-2 text-sm leading-6 text-slate-500">Tìm hiểu dịch vụ và chi phí trước khi đặt lịch thăm khám.</p></div>
@@ -44,7 +54,7 @@ export default function Home() {
       {home.loading ? <p role="status" className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-slate-500">Đang tải danh mục dịch vụ...</p> : !home.services.length ? <p className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-slate-500">Danh mục dịch vụ đang được cập nhật. Vui lòng liên hệ phòng khám để được tư vấn.</p> : <>
         <div className="grid auto-rows-fr gap-5 sm:grid-cols-2 xl:grid-cols-4" aria-live="polite">
           {home.visibleServices.map(service => <article key={service.IdDichVu} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
-            <MediaImage src={service.HinhAnh} alt={service.TenDichVu} className="aspect-video w-full" fallback={<Stethoscope size={36}/>}/>
+            <MediaImage src={service.HinhAnh} alt={service.TenDichVu} className="aspect-[16/10] w-full" fallback={<Stethoscope size={36}/>}/>
             <div className="flex flex-1 flex-col p-5"><h3 className="min-h-14 text-lg font-bold leading-7 text-slate-900">{service.TenDichVu}</h3><p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-500">{service.MoTa || 'Liên hệ phòng khám để được tư vấn chi tiết về dịch vụ.'}</p>
               <div className="mt-auto pt-5"><div className="mb-4 border-t border-slate-100 pt-4"><p className="text-xs text-slate-500">Chi phí tham khảo</p><p className="mt-1 break-words text-lg font-bold text-teal-600">{formatServicePrice(service.Gia)}</p></div>
                 {home.canBook ? <button type="button" onClick={() => home.handleBooking(`Đăng ký dịch vụ: ${service.TenDichVu}`)} className="w-full rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-sky-700">Đặt lịch dịch vụ</button> : <Link to="/dich-vu" className="block rounded-xl bg-sky-50 px-4 py-2.5 text-center text-sm font-semibold text-sky-600 hover:bg-sky-100">Xem dịch vụ</Link>}

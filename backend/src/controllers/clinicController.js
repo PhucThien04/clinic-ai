@@ -3,6 +3,7 @@ const {generateId}=require('../utils/idGenerator');
 const {handle,transaction,columns,text,choice,time,date,fail}=require('../utils/managementUtils');
 const {mediaUrl}=require('../utils/mediaUrl');
 const {removeStoredImage}=require('../services/cloudinaryService');
+const {getAnalytics}=require('../services/clinicAnalyticsService');
 const clinicColumns=columns(['IdPhongKham','ChuPhongKham','TenPhongKham','DiaChi','SoDienThoai','Email','GioiThieu','GioMoCua','GioDongCua']);
 const serviceColumns=columns(['IdDichVu','IdPhongKham','TenDichVu','MoTa','Gia','TrangThai','HinhAnh']);
 const eventColumns=columns(['IdSuKien','IdPhongKham','TieuDe','NoiDung','TrangThai','HinhAnh'])+
@@ -97,3 +98,7 @@ const deleteItem=(table,idColumn,label,alternative)=>handle(async(req,res)=>{
 });
 exports.deleteService=deleteItem('DICHVU','IdDichVu','dịch vụ','Ngừng cung cấp');
 exports.deleteEvent=deleteItem('SUKIEN','IdSuKien','sự kiện','Ẩn');
+exports.getAnalytics = handle(async (req,res) => {
+  res.set('Cache-Control','no-store');
+  res.json(await getAnalytics(req.query.range));
+});

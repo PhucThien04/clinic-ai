@@ -70,7 +70,8 @@ exports.getPatientExamInfo = async (id, db = pool) => {
       ORDER BY ts.ThoiDiemMac DESC NULLS LAST, ts.IdTienSuBenh`, [id]),
     db.query(`${samePerson} SELECT c.IdChiTietLD AS "IdChiTietLD", h.IdHoSoBenhNhan AS "IdHoSoBenhNhan",
       TO_CHAR(l.NgayLamViec, 'YYYY-MM-DD') AS "NgayLamViec", l.GioBatDau AS "GioBatDau", bs.HoTen AS "TenBacSi",
-      c.LiDoKham AS "LiDoKham", h.TrieuChung AS "TrieuChung", h.ChuanDoan AS "ChuanDoan", h.KetLuan AS "KetLuan"
+      c.LiDoKham AS "LiDoKham", h.TrieuChung AS "TrieuChung", h.ChuanDoan AS "ChuanDoan", h.KetLuan AS "KetLuan",
+      ${vitalFields.map(field=>`h.${field} AS "${field}"`).join(', ')}
       FROM person p JOIN HOSOBENHNHAN h ON h.IdHoSoBenhNhan = p.IdHoSoBenhNhan
       JOIN CHITIETLICHDAT c ON c.IdHoSoBenhNhan = h.IdHoSoBenhNhan
       JOIN LICHDAT d ON d.IdLichDat = c.IdLichDat JOIN LICHLAMVIEC l ON l.IdLichLamViec = c.IdLichLamViec

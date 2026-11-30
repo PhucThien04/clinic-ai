@@ -1,4 +1,8 @@
 import type {PatientProfile} from '../../hooks/usePatientHistory';
+import {OdontogramChart} from '../../components/clinical/OdontogramChart';
+import {VitalSignsChart} from '../../components/clinical/VitalSignsChart';
+import {ExamPrintSheet} from '../../components/clinical/ExamPrintSheet';
+import {parseOdontogram} from '../../utils/odontogramUtils';
 import React, { useState } from "react";
 import DashboardLayout from "../../components/DashboardLayout/DashboardLayout";
 import {
@@ -361,11 +365,14 @@ export default function PatientMedicalHistory(): React.JSX.Element {
                 </div>
               ) : (
                 <div>
+                  <VitalSignsChart records={examHistory}/>
                   {examHistory.map((record) => (
                     <div
                       key={record.IdChiTietLD || record.IdLichDat}
                       className="[border:1px_solid_#e2e8f0] rounded-[8px] mb-5 overflow-hidden"
                     >
+                      {parseOdontogram(record.KetLuan).hasChart&&<OdontogramChart value={parseOdontogram(record.KetLuan).chart} readOnly/>}
+                      {record.TrangThaiLich==='Hoàn thành'&&record.IdHoSoBenhNhan&&<div className="p-3"><ExamPrintSheet profileId={record.IdHoSoBenhNhan}/></div>}
                       <div className="bg-slate-50 p-4 [border-bottom:1px_solid_#e2e8f0] flex justify-between items-center">
                         <div className="font-bold text-sky-600 flex items-center gap-[6px]">
                           <Calendar size={16} /> Ngày khám: {record.NgayKham}
@@ -441,7 +448,7 @@ export default function PatientMedicalHistory(): React.JSX.Element {
                                  className="shrink-0! mt-[2px]!"
                               />
                               <span>
-                                {record.KetLuan || "Chưa có kết luận"}
+                                {parseOdontogram(record.KetLuan).text || "Chưa có kết luận"}
                               </span>
                             </div>
                           </div>

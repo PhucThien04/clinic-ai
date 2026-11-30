@@ -1,6 +1,6 @@
 import {getApiErrorMessage} from '../utils/apiErrors';
 import { useState, useEffect, useMemo, useCallback } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { isAxiosError } from "axios";
 import { patientService } from "../services/patientService";
 import { getClinicTimestamp } from "../utils/dateUtils";
@@ -11,6 +11,7 @@ import {appointmentTabs,matchesAppointmentStatus} from '../utils/appointmentStat
 import type {AppointmentTab} from '../utils/appointmentStatus';
 
 interface ScheduleItem {
+  IdBacSi?: string;
   IdLichLamViec: string;
   TenBacSi: string;
   TenPhongKham: string;
@@ -45,6 +46,7 @@ export interface PatientProfile {
 export const usePatientBooking = () => {
   const currentUser = authService.getCurrentUser();
   const location = useLocation();
+  const navigate = useNavigate();
 
   const [schedules, setSchedules] = useState<ScheduleItem[]>([]);
   const [profiles, setProfiles] = useState<PatientProfile[]>([]);
@@ -73,11 +75,13 @@ export const usePatientBooking = () => {
   const [editReason, setEditReason] = useState('');
   const [editError, setEditError] = useState('');
 
+  const bookingParams=new URLSearchParams(location.search);
+  const preferredDoctor=bookingParams.get('doctorId')||'';
+  const queryReason=bookingParams.get('reason')?.slice(0,255)||'';
   useEffect(() => {
-    if (location.state && location.state.defaultReason) {
-      queueMicrotask(()=>setLiDoKham(location.state.defaultReason));
-    }
-  }, [location.state]);
+    const reason=queryReason||location.state?.defaultReason;
+    if(reason)queueMicrotask(()=>setLiDoKham(reason));
+  }, [location.state,queryReason]);
 
   const currentUserId=currentUser?.IdTaiKhoan as string|undefined;
   const fetchData = useCallback(async () => {
@@ -136,7 +140,7 @@ export const usePatientBooking = () => {
   const [now,setNow]=useState(Date.now);
   useEffect(()=>{const timer=window.setInterval(()=>setNow(Date.now()),30000);return()=>window.clearInterval(timer);},[]);
   const relevantSchedules = useMemo(() => {
-    const activeSchedules = schedules.filter(s => s.TrangThai === 'Hoạt động'
+    const activeSchedules = schedules.filter(s => (!preferredDoctor||s.IdBacSi===preferredDoctor)&&s.TrangThai === 'Hoạt động'
       && getClinicTimestamp(s.NgayLamViec, s.GioBatDau) > now);
     if (!filterKeyword) return activeSchedules;
     return activeSchedules.filter((s) => {
@@ -149,7 +153,7 @@ export const usePatientBooking = () => {
         (cleanNote.length > 4 && filterKeyword.includes(cleanNote))
       );
     });
-  }, [schedules, filterKeyword,now]);
+  }, [schedules, filterKeyword,now,preferredDoctor]);
 
   const availableDates = useMemo(() => {
     return Array.from(
@@ -279,6 +283,7 @@ export const usePatientBooking = () => {
   const appointmentStatusTabs=useMemo(()=>appointmentTabs.map(tab=>({...tab,count:appointments.filter(appointment=>matchesAppointmentStatus(appointment.TrangThai,tab.value)).length})),[appointments]);
   const filteredAppointments=useMemo(()=>appointments.filter(appointment=>matchesAppointmentStatus(appointment.TrangThai,appointmentTab)),[appointments,appointmentTab]);
   return {
+    preferredDoctor,clearDoctorPreference:()=>{const params=new URLSearchParams(location.search);params.delete('doctorId');navigate({pathname:location.pathname,search:params.toString()},{replace:true,state:location.state});},
     appointmentTab,setAppointmentTab,appointmentStatusTabs,filteredAppointments,
     profiles,
     availableDates,

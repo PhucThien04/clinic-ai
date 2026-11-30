@@ -5,8 +5,12 @@ from app.prompts.clinical_prompt import safe_results
 from app.rules.vital_rules import evaluate_vitals
 from app.schemas import AnalyzeRequest, AnalyzeResponse, Metadata
 from app.services.llm_service import generate_results
+from app.services.patient_assistant import triage, care_guide
 
 app = FastAPI(title='Clinic AI – Hỗ trợ lâm sàng', version='1.0')
+
+app.post('/api/v1/triage')(triage)
+app.post('/api/v1/care-guide')(care_guide)
 
 
 @app.get('/health')
