@@ -18,3 +18,10 @@ export const getActorWorkspace=(role?:string)=>{
   const item=getActorNavigation(role).items[0];
   return item;
 };
+
+export const isInternalStaffRole=(role?:string|null):boolean=>
+  ['Bác sĩ','Y tá','Nhân viên','Admin','Chủ phòng khám'].includes(role||'');
+
+export function loginDestination(role:string|null|undefined,patientReturnPath:string) {
+  return isInternalStaffRole(role)?getActorWorkspace(role||'')!.path:patientReturnPath;
+}

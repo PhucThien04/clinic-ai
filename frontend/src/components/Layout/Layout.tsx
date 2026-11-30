@@ -1,7 +1,8 @@
-﻿import type {ReactNode} from 'react';
+import {ClinicLogo} from '../common/ClinicLogo';
+import type {ReactNode} from 'react';
 import {PatientTriageWidget} from '../clinical/PatientTriageWidget';
 import {Link, useLocation, useNavigate} from 'react-router-dom';
-import {Activity, LogOut, LogIn, Calendar, FileText, Users, Building2, HeartPulse, Stethoscope, Clock, MapPin, Phone, Mail, ArrowUpRight, Menu, X} from 'lucide-react';
+import {LogOut, LogIn, Calendar, Clock, MapPin, Phone, Mail, ArrowUpRight, Menu, X} from 'lucide-react';
 import {UserAvatar} from '../management/MediaImage';
 import {NotificationBell} from '../notifications/NotificationBell';
 import {useCurrentUser} from '../../hooks/useCurrentUser';
@@ -11,7 +12,6 @@ import {authService} from '../../services/authService';
 import {getActorWorkspace} from '../../utils/managementConfig';
 import {fallbackServices, getClinicDisplay} from '../../utils/clinicDisplay';
 
-const workspaceIcons = {calendar: Calendar, file: FileText, users: Users, clinic: Building2, nurse: HeartPulse, doctor: Stethoscope};
 
 export default function Layout({children}: {children: ReactNode}) {
   const navigate = useNavigate();
@@ -22,8 +22,7 @@ export default function Layout({children}: {children: ReactNode}) {
   const clinic = getClinicDisplay(clinicInfo);
   const canBook = !user || user.VaiTro === 'Bệnh nhân';
   const bookingPath = user ? '/patient-appointments' : '/login';
-  const workspace = getActorWorkspace(user?.VaiTro);
-  const WorkspaceIcon = workspace ? workspaceIcons[workspace.icon] : Calendar;
+  const workspace = user?.VaiTro === 'Bệnh nhân' ? getActorWorkspace(user.VaiTro) : undefined;
   const featuredServices = services.length ? services.slice(0, 5).map(service => service.TenDichVu) : fallbackServices;
   const linkClass = (path: string) => `shrink-0 whitespace-nowrap rounded-lg px-2 py-2 text-sm font-semibold transition lg:px-1.5 lg:text-[11px] xl:px-2 xl:text-xs 2xl:px-3 2xl:text-sm ${location.pathname === path ? 'bg-white/15 text-white' : 'text-slate-200 hover:bg-white/10 hover:text-white'}`;
 
@@ -33,14 +32,14 @@ export default function Layout({children}: {children: ReactNode}) {
     </div>
     <header className="sticky top-0 z-30 border-b border-white/10 bg-[#062451] text-white shadow-md">
       <div className="relative mx-auto flex max-w-screen-2xl items-center justify-between gap-3 px-3 py-4 xl:gap-4 xl:px-6">
-        <Link to="/" onClick={header.closeMenu} aria-label={`${clinic.name} - Trang chủ`} className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-extrabold text-white sm:gap-2 sm:text-base lg:text-xs xl:text-sm 2xl:text-base"><Activity size={24} className="shrink-0 text-amber-300"/><span>{clinic.name}</span></Link>
+        <Link to="/" onClick={header.closeMenu} aria-label={`${clinic.name} - Trang chủ`} className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-extrabold text-white sm:gap-2 sm:text-base lg:text-xs xl:text-sm 2xl:text-base"><ClinicLogo/><span>{clinic.name}</span></Link>
         <button ref={menuButton} type="button" onClick={header.toggleMenu} aria-expanded={header.menuOpen} aria-controls="public-header-menu" aria-label={header.menuOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'} className="shrink-0 rounded-lg p-2 text-white hover:bg-white/10 lg:hidden">{header.menuOpen ? <X size={22}/> : <Menu size={22}/>}</button>
         <div id="public-header-menu" className={`${header.menuOpen ? 'flex' : 'hidden'} absolute inset-x-0 top-full flex-col gap-4 border-b border-white/10 bg-[#062451] p-4 shadow-lg lg:static lg:contents`}>
         <nav aria-label="Điều hướng chính" onClick={header.closeMenu} className="flex flex-col gap-1 whitespace-nowrap lg:flex-row lg:items-center lg:justify-center">
           <Link to="/" className={linkClass('/')}>Trang chủ</Link>
           <Link to="/dich-vu" className={linkClass('/dich-vu')}>Dịch vụ</Link>
           <Link to="/su-kien" className={linkClass('/su-kien')}>Sự kiện & Ưu đãi</Link>
-          {workspace && <><span aria-hidden="true" className="mx-1 hidden h-5 w-px shrink-0 bg-white/25 lg:block"/><Link to={workspace.path} className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-teal-500 px-2 py-2 text-sm font-bold text-white transition hover:bg-teal-600 lg:text-[11px] xl:text-xs 2xl:px-3 2xl:text-sm"><WorkspaceIcon size={16}/>{workspace.label}</Link></>}
+          {workspace && <><span aria-hidden="true" className="mx-1 hidden h-5 w-px shrink-0 bg-white/25 lg:block"/><Link to={workspace.path} className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-teal-500 px-2 py-2 text-sm font-bold text-white transition hover:bg-teal-600 lg:text-[11px] xl:text-xs 2xl:px-3 2xl:text-sm"><Calendar size={16}/>{workspace.label}</Link></>}
         </nav>
         <div className="flex shrink-0 flex-wrap items-center gap-2 whitespace-nowrap border-t border-white/10 pt-3 lg:flex-nowrap lg:gap-1.5 lg:border-0 lg:pt-0 xl:gap-2">
           {user ? <>
@@ -56,8 +55,8 @@ export default function Layout({children}: {children: ReactNode}) {
     <PatientTriageWidget/>
     <footer className="border-t border-slate-800 bg-slate-900 text-sm text-slate-300">
       <div className="mx-auto grid max-w-7xl gap-10 px-6 py-12 sm:grid-cols-2 lg:grid-cols-4">
-        <div><Link to="/" className="flex items-start gap-2 text-lg font-bold text-white"><Activity size={24} className="mt-1 shrink-0 text-sky-400"/>{clinic.name}</Link><p className="mt-4 whitespace-pre-line leading-7 text-slate-400">{clinic.description}</p></div>
-        <div><h2 className="mb-5 font-bold text-white">Liên kết nhanh</h2><ul className="space-y-3"><li><Link to="/" className="hover:text-sky-300">Trang chủ</Link></li><li><Link to="/dich-vu" className="hover:text-sky-300">Dịch vụ nha khoa</Link></li><li><Link to="/su-kien" className="hover:text-sky-300">Sự kiện & Ưu đãi</Link></li>{canBook && <li><Link to={bookingPath} className="hover:text-sky-300">Đặt lịch khám</Link></li>}{user?.VaiTro === 'Bệnh nhân' && <li><Link to="/patient-history" className="hover:text-sky-300">Hồ sơ sức khỏe</Link></li>}{user && user.VaiTro !== 'Bệnh nhân' && workspace && <li><Link to={workspace.path} className="hover:text-sky-300">{workspace.label}</Link></li>}</ul></div>
+        <div><Link to="/" className="flex items-start gap-2 text-lg font-bold text-white"><ClinicLogo/>{clinic.name}</Link><p className="mt-4 whitespace-pre-line leading-7 text-slate-400">{clinic.description}</p></div>
+        <div><h2 className="mb-5 font-bold text-white">Liên kết nhanh</h2><ul className="space-y-3"><li><Link to="/" className="hover:text-sky-300">Trang chủ</Link></li><li><Link to="/dich-vu" className="hover:text-sky-300">Dịch vụ nha khoa</Link></li><li><Link to="/su-kien" className="hover:text-sky-300">Sự kiện & Ưu đãi</Link></li>{canBook && <li><Link to={bookingPath} className="hover:text-sky-300">Đặt lịch khám</Link></li>}{user?.VaiTro === 'Bệnh nhân' && <li><Link to="/patient-history" className="hover:text-sky-300">Hồ sơ sức khỏe</Link></li>}</ul></div>
         <div><h2 className="mb-5 font-bold text-white">Dịch vụ nổi bật</h2><ul className="space-y-3">{featuredServices.map((name, index) => <li key={`${name}-${index}`}><Link to="/dich-vu" className="inline-flex items-start gap-2 leading-6 hover:text-sky-300"><ArrowUpRight size={16} className="mt-1 shrink-0 text-teal-400"/>{name}</Link></li>)}</ul></div>
         <div><h2 className="mb-5 font-bold text-white">Liên hệ & Giờ làm việc</h2><address className="space-y-4 not-italic"><p className="flex gap-3 leading-6"><MapPin size={17} className="mt-1 shrink-0 text-sky-400"/>{clinic.address}</p><a href={clinic.phoneHref} className="flex items-center gap-3 hover:text-sky-300"><Phone size={17} className="shrink-0 text-sky-400"/>{clinic.phone}</a><a href={clinic.emailHref} className="flex items-start gap-3 break-all leading-6 hover:text-sky-300"><Mail size={17} className="mt-1 shrink-0 text-sky-400"/>{clinic.email}</a><p className="flex items-center gap-3"><Clock size={17} className="shrink-0 text-teal-400"/>{clinic.hours}</p></address></div>
       </div>

@@ -18,3 +18,15 @@ export function notificationTargetPage(ids:string[],target:string,pageSize:numbe
   return index<0||!Number.isInteger(pageSize)||pageSize<1?null:Math.floor(index/pageSize)+1;
 }
 export const notificationHighlightClass='ring-2 ring-amber-400 border-amber-500! bg-amber-50/70! bg-none! shadow-md transition-all duration-300';
+
+export function dashboardNotificationLink(link:string,workspacePath?:string) {
+  if(!workspacePath)return link;
+  const [pathname,search='']=link.split('?');
+  if(pathname===workspacePath)return link;
+  if(workspacePath==='/owner/clinic'&&['/su-kien','/dich-vu'].includes(pathname)){
+    const params=new URLSearchParams(search);
+    params.set('tab',pathname==='/su-kien'?'events':'services');
+    return `${workspacePath}?${params}`;
+  }
+  return workspacePath;
+}

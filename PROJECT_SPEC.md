@@ -489,6 +489,10 @@ Không thêm bảng/cột/trigger. Backend không chạy DDL khi khởi động 
 
 #### Giao diện công khai và nguồn tham khảo
 
+- ClinicLogo là component SVG dùng chung (răng trắng, khung sky-700 bo góc, huy hiệu chữ thập teal-600), hỗ trợ className/ariaLabel. Header, Footer, Sidebar desktop/mobile, Login/Register và phiếu in dùng cùng biểu tượng, không tải ảnh ngoài.
+- Năm vai trò nội bộ Bác sĩ/Y tá/Nhân viên/Admin/Chủ phòng khám dùng DashboardLayout độc lập. isInternalStaffRole và getActorWorkspace xác định đúng /doctor, /nurse, /staff, /admin/users, /owner/clinic. PublicAccess chặn các trang /, /dich-vu, /su-kien và màn hình xác thực khi nhân sự đã đăng nhập, Navigate replace về workspace. useLogin ưu tiên workspace nội bộ, bỏ qua returnTo của bệnh nhân/trang công khai; khách/Bệnh nhân giữ luồng công khai và returnTo đặt lịch hợp lệ.
+- Sidebar nội bộ không có liên kết Trang chủ; logo về workspace của actor. Sidebar Bệnh nhân vẫn có Trang chủ. Drawer mobile dùng cùng menu/logo, hỗ trợ Escape, giới hạn focus và đóng khi đổi trang; desktop giữ sidebar h-screen sticky top-0. Profile thực tế tại pages/auth/Profile.tsx: nội bộ dùng DashboardLayout, Bệnh nhân dùng Layout công khai; khách chuyển sang login. Layout công khai chỉ render workspace Đặt lịch khám cho Bệnh nhân. Thông báo nội bộ được giữ trong workspace hợp lệ, giữ query/mã đối tượng; liên kết dịch vụ/sự kiện công khai cũ của Chủ phòng khám đổi thành tab services/events, Bệnh nhân giữ liên kết công khai.
+
 - Lỗi HTTP provider bổ sung `error.status` nếu là chuỗi khớp hoàn toàn `[A-Z0-9_]{1,40}`, ví dụ `HTTP 403 - SERVICE_DISABLED`. Chỉ đọc trường status trong body JSON tối đa 8KB, bỏ qua message/details/URL và mã sai mẫu. Log và detail 502 dùng cùng helper lọc; Backend cho phép hậu tố mã này trong mẫu lỗi an toàn để giao diện nhận được đầy đủ chẩn đoán.
 
 - Top-bar có địa chỉ bên trái, giờ làm việc và hotline bên phải; logo/tên phòng khám chỉ ở Main Header. Bỏ nút Đặt hẹn cạnh Đăng nhập trên cả desktop/mobile; giữ ba tab công khai, workspace và Hồ sơ cá nhân → NotificationBell → Đăng xuất. Hai danh sách dịch vụ công khai/Chủ phòng khám dùng 15 mục/trang; sự kiện và tài khoản vẫn 10 mục/trang.

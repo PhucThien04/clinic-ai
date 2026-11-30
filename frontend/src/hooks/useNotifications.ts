@@ -4,6 +4,8 @@ import {authService} from '../services/authService';
 import {notificationService} from '../services/notificationService';
 import type {Notification} from '../services/notificationService';
 import {useNotificationPosition} from './useNotificationPosition';
+import {getActorWorkspace,isInternalStaffRole} from '../utils/managementConfig';
+import {dashboardNotificationLink} from '../utils/notificationTarget';
 
 function readIds(key:string):string[]{
   try{const value:unknown=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(value)?value.filter((id):id is string=>typeof id==='string').slice(-1000):[];}catch{return [];}
@@ -60,7 +62,7 @@ export function useNotifications(placement:'header'|'sidebar'='header'){
   };
   const markAsRead=(id:string)=>markRead([id]);
   const markAllAsRead=()=>markRead(notifications.map(item=>item.id));
-  const selectNotification=(item:Notification)=>{markAsRead(item.id);setOpen(false);navigate(item.link,{state:{highlightAt:Date.now()}});};
+  const selectNotification=(item:Notification)=>{markAsRead(item.id);setOpen(false);navigate(dashboardNotificationLink(item.link,isInternalStaffRole(role)?getActorWorkspace(role)?.path:undefined),{state:{highlightAt:Date.now()}});};
   const toggleOpen=()=>{if(!open){setNow(Date.now());refreshRef.current();}setOpen(!open);};
   return {loggedIn:!!accountId,notifications,unreadCount:notifications.filter(item=>!readSet.has(item.id)).length,isRead:(id:string)=>readSet.has(id),
     markAllAsRead,selectNotification,open,toggleOpen,now,loading,error,containerRef,buttonRef,panelRef,panelPosition};

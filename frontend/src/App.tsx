@@ -1,6 +1,6 @@
 import React,{lazy,Suspense} from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-import Layout from "./components/Layout/Layout";
+import {PublicAccess} from "./components/common/PublicAccess";
 import Home from "./pages/home/Home";
 import Register from "./pages/auth/Register";
 import Login from "./pages/auth/Login";
@@ -24,25 +24,25 @@ export default function App(): React.JSX.Element {
         <Route
           path="/"
           element={
-            <Layout>
+            <PublicAccess>
               <Home />
-            </Layout>
+            </PublicAccess>
           }
         />
         <Route
           path="/dich-vu"
           element={
-            <Layout>
+            <PublicAccess>
               <ServicesPage />
-            </Layout>
+            </PublicAccess>
           }
         />
         <Route
           path="/su-kien"
           element={
-            <Layout>
+            <PublicAccess>
               <EventsPage />
-            </Layout>
+            </PublicAccess>
           }
         />
 
@@ -50,17 +50,17 @@ export default function App(): React.JSX.Element {
         <Route
           path="/register"
           element={
-            <Layout>
+            <PublicAccess>
               <Register />
-            </Layout>
+            </PublicAccess>
           }
         />
         <Route
           path="/login"
           element={
-            <Layout>
+            <PublicAccess>
               <Login />
-            </Layout>
+            </PublicAccess>
           }
         />
         <Route path="/profile" element={<Profile />} />

@@ -4,6 +4,10 @@
 
 ## Công nghệ và kiến trúc
 
+ClinicLogo SVG nha khoa được dùng đồng nhất trên Header/Footer, Sidebar Dashboard, Login/Register và phiếu khám in. Biểu tượng hiển thị độc lập với ảnh ngoài, rõ nét trên nền sáng/tối.
+
+Bác sĩ, Y tá, Nhân viên, Admin và Chủ phòng khám làm việc trong DashboardLayout riêng; đăng nhập hoặc mở trang công khai sẽ chuyển về workspace tương ứng /doctor, /nurse, /staff, /admin/users, /owner/clinic. Sidebar nội bộ không có Trang chủ, logo về workspace; Profile vẫn ở Dashboard. Khách và Bệnh nhân dùng giao diện công khai, Bệnh nhân giữ liên kết Trang chủ và Profile công khai. Sidebar mobile có drawer đóng/mở; thông báo nhân sự giữ điều hướng trong workspace chuyên môn.
+
 React 19, TypeScript, Vite 8 và Tailwind CSS v4 ở Frontend; Node.js/Express 5, JWT và pg ở Backend; PostgreSQL 15; Python/FastAPI với rule engine và adapter LLM. AI chỉ hỗ trợ tham khảo cho bác sĩ và không truy cập database trực tiếp.
 
 ```text

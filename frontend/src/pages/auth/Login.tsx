@@ -1,40 +1,11 @@
-import {getApiErrorMessage} from '../../utils/apiErrors';
-import React, { useState } from "react";
-import { useNavigate, useLocation, Link } from "react-router-dom";
-import {safeReturnPath} from '../../utils/bookingIntent';
-import { authService } from "../../services/authService";
-import { LogIn, Lock, User, AlertCircle } from "lucide-react";
+import type React from "react";
+import {Link} from "react-router-dom";
+import {Lock,User,AlertCircle} from "lucide-react";
+import {useLogin} from "../../hooks/useLogin";
+import {ClinicLogo} from "../../components/common/ClinicLogo";
 
 export default function Login(): React.JSX.Element {
-  const [credentials, setCredentials] = useState({
-    TenTaiKhoan: "",
-    MatKhau: "",
-  });
-  const [error, setError] = useState<string>("");
-  const [loading, setLoading] = useState<boolean>(false);
-  const navigate = useNavigate();
-  const location = useLocation();
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setCredentials({ ...credentials, [e.target.name]: e.target.value });
-  };
-
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setError("");
-    setLoading(true);
-
-    try {
-      await authService.login(credentials);
-      navigate(safeReturnPath(location.search));
-    } catch (err: unknown) {
-      setError(
-        getApiErrorMessage(err,"Tên tài khoản hoặc mật khẩu không chính xác!"),
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
+  const {credentials,error,loading,handleChange,handleSubmit}=useLogin();
 
   return (
     <div  className="max-w-105! [margin:40px_auto]!">
@@ -43,7 +14,7 @@ export default function Login(): React.JSX.Element {
           <div
              className="w-14! h-14! bg-sky-100! rounded-full! flex! items-center! justify-center! [margin:0_auto_16px_auto]!"
           >
-            <LogIn size={28} color="#0284c7" />
+            <ClinicLogo className="h-14 w-14"/>
           </div>
           <h2  className="text-[22px]! text-slate-900!">
             Đăng Nhập Hệ Thống

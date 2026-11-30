@@ -1,3 +1,4 @@
+import {ClinicLogo} from '../common/ClinicLogo';
 import type {ExamPrintData} from '../../services/examPrintService';
 import {formatDate} from '../../utils/dateUtils';
 import {stripOdontogramMarker} from '../../utils/odontogramUtils';
@@ -10,13 +11,7 @@ export function ExamPrintDocument({data}:{data:ExamPrintData}) {
   return <article className="mx-auto max-w-3xl space-y-6 rounded-xl bg-white p-5 text-sm leading-relaxed text-slate-800 shadow-lg sm:p-9 print:max-w-none print:space-y-4 print:rounded-none print:p-0 print:text-xs print:shadow-none">
     <header className="grid gap-5 border-b-2 border-sky-700 pb-5 sm:grid-cols-[minmax(0,1fr)_190px] print:grid-cols-[minmax(0,1fr)_180px] print:pb-4">
       <div className="flex min-w-0 items-start gap-3">
-        <svg viewBox="0 0 64 64" role="img" aria-label="Biểu tượng nha khoa" className="h-16 w-16 shrink-0 text-sky-700 print:h-14 print:w-14" fill="none">
-          <rect x="1" y="1" width="62" height="62" rx="15" fill="currentColor"/>
-          <path d="M17 22c0-8 7-12 15-8 8-4 15 0 15 8 0 9-5 24-9 26-4 2-2-15-6-15s-2 17-6 15c-4-2-9-17-9-26Z" fill="white"/>
-          <path d="M32 19v10m-5-5h10" stroke="currentColor" strokeWidth="3" strokeLinecap="round"/>
-          <circle cx="48" cy="47" r="10" className="fill-teal-600"/>
-          <path d="M48 42v10m-5-5h10" stroke="white" strokeWidth="2.5" strokeLinecap="round"/>
-        </svg>
+        <ClinicLogo className="h-16 w-16 print:h-14 print:w-14"/>
         <div className="min-w-0 break-words"><h1 className="text-base font-extrabold uppercase leading-snug text-sky-800 sm:text-lg print:text-base">{data.clinicInfo.TenPhongKham||'Phòng khám nha khoa'}</h1><p className="mt-2 text-xs text-slate-600">{data.clinicInfo.DiaChi||'Chưa cập nhật địa chỉ'}</p><p className="mt-1 text-xs text-slate-600">Điện thoại: {data.clinicInfo.SoDienThoai||'Chưa cập nhật'}</p>{data.clinicInfo.Email&&<p className="mt-1 break-all text-xs text-slate-600">Email: {data.clinicInfo.Email}</p>}</div>
       </div>
       <dl className="min-w-0 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs print:bg-white"><dt className="font-semibold uppercase tracking-wide text-slate-500">Mã lượt khám</dt><dd className="mt-1 break-all font-mono text-sm font-bold text-sky-800">{record.IdChiTietLD}</dd><dt className="mt-3 text-slate-500">Ngày giờ khám</dt><dd className="mt-1 font-semibold">{examTime} · {examDate}</dd></dl>

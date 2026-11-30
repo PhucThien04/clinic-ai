@@ -1,3 +1,7 @@
+import {Navigate} from "react-router-dom";
+import Layout from "../../components/Layout/Layout";
+import {useCurrentUser} from "../../hooks/useCurrentUser";
+import {isInternalStaffRole} from "../../utils/managementConfig";
 import type React from "react";
 import {useProfile} from "../../hooks/useProfile";
 import {AvatarManagerModal} from "../../components/management/AvatarManagerModal";
@@ -6,8 +10,11 @@ import DashboardLayout from "../../components/DashboardLayout/DashboardLayout";
 import {Save, AlertCircle, CheckCircle2,Camera} from "lucide-react";
 export default function Profile(): React.JSX.Element {
   const {profile,loading,saving,status,handleChange,handleSubmit,avatarOpen,setAvatarOpen,avatarSaved}=useProfile();
+  const user=useCurrentUser();
+  if(!user)return <Navigate to="/login" replace/>;
+  const ProfileLayout=isInternalStaffRole(user.VaiTro)?DashboardLayout:Layout;
   return (
-    <DashboardLayout>
+    <ProfileLayout>
       <div  className="max-w-175! mx-auto! my-0!">
         <h1  className="text-[24px]! text-slate-900! mb-2!">
           Thông Tin Cá Nhân
@@ -225,6 +232,6 @@ export default function Profile(): React.JSX.Element {
         )}
       </div>
       {profile&&avatarOpen&&<AvatarManagerModal currentUrl={profile.AnhDaiDien} onSaved={avatarSaved} onClose={()=>setAvatarOpen(false)}/>}
-    </DashboardLayout>
+    </ProfileLayout>
   );
 }

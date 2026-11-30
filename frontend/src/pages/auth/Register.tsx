@@ -1,8 +1,9 @@
+import {ClinicLogo} from "../../components/common/ClinicLogo";
 import {getApiErrorMessage} from '../../utils/apiErrors';
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { authService, type RegisterData } from '../../services/authService';
-import { UserPlus, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2 } from 'lucide-react';
 
 export default function Register(): React.JSX.Element {
   const navigate = useNavigate();
@@ -52,7 +53,7 @@ export default function Register(): React.JSX.Element {
 
         <div  className="text-center! mb-7!">
           <div  className="w-14! h-14! bg-sky-100! rounded-full! flex! items-center! justify-center! [margin:0_auto_16px_auto]!">
-            <UserPlus size={28} color="#0284c7" />
+            <ClinicLogo className="h-14 w-14"/>
           </div>
           <h2  className="text-[22px]! text-slate-900!">Đăng Ký Tài Khoản Bệnh Nhân</h2>
           <p  className="text-slate-500! text-[14px]! mt-1!">Điền đầy đủ thông tin để tạo hồ sơ khám bệnh trực tuyến</p>
