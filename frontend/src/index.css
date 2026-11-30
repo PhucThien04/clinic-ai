@@ -3,4 +3,6 @@
   @page { size: A4; margin: 15mm; }
   body:has(> #exam-print-root) > :not(#exam-print-root) { display: none !important; }
   #exam-print-root { position: static; overflow: visible; }
+  body:has(> #exam-print-root) { overflow: visible !important; }
+  #exam-print-root { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
