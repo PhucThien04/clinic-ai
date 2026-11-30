@@ -64,10 +64,16 @@ Giữ nguyên backend/.env và ai-service/.env hiện có. Chỉ sao chép từ 
 
 ### Cấu hình AI và trải nghiệm Trang chủ
 
+AI_API_KEY chỉ phục vụ tư vấn đặt lịch `/api/ai/triage` và phân tích lâm sàng `/api/ai/analyze`. In / Xuất PDF qua `/api/ai/care-guide` đọc dữ liệu lượt khám Hoàn thành và tổng hợp hướng dẫn ngay tại Backend, không gọi LLM; vẫn dùng được khi ai-service tắt hoặc chưa có key. FastAPI care-guide cũng tổng hợp xác định và trả llmUsed=false. Quyền truy cập hồ sơ và trạng thái lượt khám vẫn được kiểm tra.
+
+Đặt lịch từ Chatbot/Dịch vụ/Sự kiện tự nhận lý do để lọc dịch vụ/sự kiện và chọn ngày có ca khớp gần nhất nếu hôm nay chưa có ca. Lý do triệu chứng tự do không khóa bộ lọc. Người dùng có thể đổi ngày hoặc xóa bộ lọc; danh sách chỉ hiển thị ca của một ngày đã chọn.
+
+Đã gỡ sơ đồ răng SVG khỏi trang bác sĩ, lịch sử và phiếu in. ChuanDoan/KetLuan được nhập văn bản thuần, tối đa 255 ký tự mỗi trường. Hậu tố sơ đồ `[R1:...]` cũ được bỏ khi hiển thị/chỉnh sửa, không chạy chuyển đổi dữ liệu hay DDL.
+
 Lỗi Google có thể hiển thị `HTTP 403 - SERVICE_DISABLED` hoặc mã `error.status` hợp lệ khác (chỉ chữ hoa, số, gạch dưới, tối đa 40 ký tự). Không log/trả message dài, URL, key hoặc dữ liệu bệnh nhân. Danh sách /su-kien vẫn đầy đủ; giới hạn 5 chỉ áp dụng banner Hero.
 
 - AI_PROVIDER hỗ trợ gemini, vertex, vertex-express, openai và openai-compatible. AI_API_KEY được ưu tiên; nếu trống dùng GEMINI_API_KEY rồi GOOGLE_API_KEY. AI_MODEL có thể lấy dự phòng từ LLM_MODEL. Xem cấu hình mẫu trong ai-service/.env.example; không thay .env đang có.
-- Base mặc định chỉ phụ thuộc AI_PROVIDER: gemini dùng `https://generativelanguage.googleapis.com/v1beta` cho cả khóa AQ. và AIza; vertex/vertex-express dùng `https://aiplatform.googleapis.com/v1/publishers/google` khi AI_BASE_URL trống. Base tùy chỉnh được giữ nguyên. Cả ba luồng analyze/triage/care-guide dùng `{base}/models/{model}:generateContent` với header x-goog-api-key, không đưa key vào URL. HTTP/mạng/timeout chỉ ghi/trả mã lỗi an toàn, không log key, URL hay hồ sơ.
+- Base mặc định chỉ phụ thuộc AI_PROVIDER: gemini dùng `https://generativelanguage.googleapis.com/v1beta` cho cả khóa AQ. và AIza; vertex/vertex-express dùng `https://aiplatform.googleapis.com/v1/publishers/google` khi AI_BASE_URL trống. Base tùy chỉnh được giữ nguyên. Hai luồng analyze/triage dùng `{base}/models/{model}:generateContent` với header x-goog-api-key, không đưa key vào URL. HTTP/mạng/timeout chỉ ghi/trả mã lỗi an toàn, không log key, URL hay hồ sơ.
 - Cấu hình được đọc mỗi request. Compose mount thư mục cấu hình AI chỉ đọc qua AI_CONFIG_FILE; thay giá trị .env có hiệu lực ở request sau khi mount đã được thiết lập. Không cần tạo lại DB hoặc chạy DDL.
 - Top-bar hiển thị địa chỉ bên trái, giờ làm việc và hotline bên phải. Cột phải Hero là banner Sự kiện & Ưu đãi từ dữ liệu phòng khám: chỉ lấy tối đa 5 sự kiện đầu danh sách đã sắp mới nhất theo thời gian diễn ra; tự chuyển mỗi 5 giây khi có ít nhất hai sự kiện, dừng khi rê chuột/focus, có nút trước/sau và chấm chọn slide. Bấm banner đi theo luồng đặt lịch của vai trò hiện tại; không có sự kiện thì hiển thị banner khám phá dịch vụ. Trang chủ không lặp section sự kiện bên dưới.
 

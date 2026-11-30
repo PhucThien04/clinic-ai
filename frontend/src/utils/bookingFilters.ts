@@ -8,9 +8,22 @@ export interface BookingSchedule {
 export function availableBookingSchedules(schedules:BookingSchedule[],occupied:Set<string>,now:number) {
   return schedules.filter(schedule=>schedule.TrangThai==='Hoạt động'&&!occupied.has(schedule.IdLichLamViec)&&getClinicTimestamp(schedule.NgayLamViec,schedule.GioBatDau)>now);
 }
-export function filterBookingSchedules(schedules:BookingSchedule[],doctorId:string,doctorSearch:string,service:string) {
-  const doctorKeyword=normalizeClinicalSearch(doctorSearch),serviceKeyword=normalizeClinicalSearch(service);
-  return schedules.filter(schedule=>(!doctorId||schedule.IdBacSi===doctorId)&&normalizeClinicalSearch(schedule.TenBacSi).includes(doctorKeyword)&&(!serviceKeyword||normalizeClinicalSearch(schedule.GhiChu||'').includes(serviceKeyword)));
+export function parseBookingReason(reason:string,services:{TenDichVu:string}[]=[]) {
+  const service=/^Đăng ký dịch vụ:\s*(.+)$/iu.exec(reason.trim())?.[1].trim()||'';
+  const event=/^Tham gia sự kiện:\s*(.+)$/iu.exec(reason.trim())?.[1].trim()||'';
+  return {service:services.find(item=>normalizeClinicalSearch(item.TenDichVu)===normalizeClinicalSearch(service))?.TenDichVu||service,event};
+}
+
+export function initialBookingDate(dates:string[],today:string) {
+  return dates.includes(today)?today:dates[0]||today;
+}
+
+export function filterBookingSchedules(schedules:BookingSchedule[],doctorId:string,doctorSearch:string,service:string,event='') {
+  const doctorKeyword=normalizeClinicalSearch(doctorSearch),serviceKeyword=normalizeClinicalSearch(service),eventKeyword=normalizeClinicalSearch(event);
+  return schedules.filter(schedule=>{
+    const note=normalizeClinicalSearch(schedule.GhiChu||'').replace(/^(su kien|dich vu)\s*:\s*/, '');
+    return (!doctorId||schedule.IdBacSi===doctorId)&&normalizeClinicalSearch(schedule.TenBacSi).includes(doctorKeyword)&&(!serviceKeyword||note.includes(serviceKeyword))&&(!eventKeyword||note.includes(eventKeyword));
+  });
 }
 
 export function serviceBookingReason(currentReason:string,lastAutoReason:string,serviceName:string) {

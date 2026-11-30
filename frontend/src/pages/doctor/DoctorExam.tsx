@@ -1,8 +1,7 @@
 import {ClinicalAIPanel} from '../../components/clinical/ClinicalAIPanel';
-import {OdontogramChart} from '../../components/clinical/OdontogramChart';
 import {VitalSignsChart} from '../../components/clinical/VitalSignsChart';
 import {ExamPrintSheet} from '../../components/clinical/ExamPrintSheet';
-import {parseOdontogram} from '../../utils/odontogramUtils';
+import {stripOdontogramMarker} from '../../utils/odontogramUtils';
 import DashboardLayout from '../../components/DashboardLayout/DashboardLayout';
 import { ClinicalQueuePanel } from '../../components/clinical/ClinicalQueuePanel';
 import { PatientExamSummary } from '../../components/clinical/PatientExamSummary';
@@ -58,25 +57,24 @@ export default function DoctorExam() {
                 <h3 className="font-semibold text-sky-700">{formatDate(item.NgayLamViec)} · {item.GioBatDau.slice(0, 5)} · BS. {item.TenBacSi}</h3>
                 <p className="mt-2 text-slate-700"><strong>Lý do khám: </strong>{item.LiDoKham || 'Chưa ghi nhận'}</p>
                 <p className="mt-1 whitespace-pre-wrap text-slate-700"><strong>Triệu chứng: </strong>{item.TrieuChung || 'Chưa ghi nhận'}</p>
-                <p className="mt-1 whitespace-pre-wrap text-slate-700"><strong>Chẩn đoán: </strong>{item.ChuanDoan || 'Chưa ghi nhận'}</p>
-                <p className="mt-1 whitespace-pre-wrap text-slate-700"><strong>Kết luận: </strong>{parseOdontogram(item.KetLuan).text || 'Chưa ghi nhận'}</p>
+                <p className="mt-1 whitespace-pre-wrap text-slate-700"><strong>Chẩn đoán: </strong>{stripOdontogramMarker(item.ChuanDoan) || 'Chưa ghi nhận'}</p>
+                <p className="mt-1 whitespace-pre-wrap text-slate-700"><strong>Kết luận: </strong>{stripOdontogramMarker(item.KetLuan) || 'Chưa ghi nhận'}</p>
               </article>)}</div>
             </section>
             <form onSubmit={exam.handleSaveDiagnosis} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
               <h2 className="mb-4 font-bold text-slate-900">Chẩn đoán & kết luận</h2>
               {!exam.canSave && <p className="mb-4 text-sm text-amber-800">Hồ sơ chưa gắn lịch hoặc lịch đã hủy. Chỉ có thể xem dữ liệu.</p>}
               <fieldset disabled={!exam.canSave || exam.saving || exam.loadingPatient} className="space-y-4 disabled:opacity-70">
-                <OdontogramChart value={exam.odontogram} onChange={exam.updateOdontogram} readOnly={!exam.canSave||exam.saving||exam.loadingPatient}/>
                 <label className="block text-sm font-medium text-slate-700">Chẩn đoán
                   <textarea required maxLength={255} rows={3} value={exam.diagnosisData.ChuanDoan}
                     onChange={event => exam.setDiagnosisData({ ...exam.diagnosisData, ChuanDoan: event.target.value })}
                     className="mt-1 w-full rounded-lg border border-slate-200 p-3 focus:border-sky-600" /></label>
                 <label className="block text-sm font-medium text-slate-700">Kết luận & hướng điều trị
-                  <textarea required maxLength={255} rows={4} value={exam.conclusionText}
-                    onChange={event => exam.updateConclusion(event.target.value)}
+                  <textarea required maxLength={255} rows={4} value={exam.diagnosisData.KetLuan}
+                    onChange={event => exam.setDiagnosisData({ ...exam.diagnosisData, KetLuan: event.target.value })}
                     className="mt-1 w-full rounded-lg border border-slate-200 p-3 focus:border-sky-600" /></label>
                 <p className={`text-xs ${exam.diagnosisData.ChuanDoan.length>255?'text-red-700':'text-slate-500'}`}>Chẩn đoán: {exam.diagnosisData.ChuanDoan.length}/255 ký tự.</p>
-                <p className={`text-xs ${exam.diagnosisData.KetLuan.length>255?'text-red-700':'text-slate-500'}`}>Kết luận + sơ đồ: {exam.diagnosisData.KetLuan.length}/255 ký tự. Giữ ghi chú răng ngắn để bảo toàn giới hạn DB.</p>
+                <p className={`text-xs ${exam.diagnosisData.KetLuan.length>255?'text-red-700':'text-slate-500'}`}>Kết luận: {exam.diagnosisData.KetLuan.length}/255 ký tự.</p>
                 {(exam.diagnosisData.ChuanDoan.length>255||exam.diagnosisData.KetLuan.length>255)&&<p role="alert" className="text-sm text-red-700">Nội dung vượt giới hạn 255 ký tự. Vui lòng rút gọn trước khi lưu; không có dữ liệu nào bị cắt tự động.</p>}
                 <div className="flex justify-end"><button disabled={exam.diagnosisData.KetLuan.length>255||exam.diagnosisData.ChuanDoan.length>255} className="rounded-lg bg-teal-600 px-5 py-2.5 font-semibold text-white hover:bg-teal-700 disabled:opacity-50">{exam.saving ? 'Đang lưu...' : 'Lưu & hoàn thành lượt khám'}</button></div>
               </fieldset>

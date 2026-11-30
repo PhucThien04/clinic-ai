@@ -1,13 +1,8 @@
-from app.config import GOOGLE_PROVIDERS
-"""Tư vấn tham khảo; triage gửi triệu chứng đã lọc định danh, chăm sóc chỉ gửi câu cố định."""
+"""Triage dùng LLM; hướng dẫn chăm sóc tổng hợp cục bộ từ phiếu khám."""
 from app.services.ai_errors import require_provider, provider_error
-import asyncio
-import json
 import re
 import unicodedata
-from app.services.provider_utils import gemini_request_options, log_provider_failure
 
-import httpx
 from pydantic import Field
 
 from app.config import get_settings
@@ -35,37 +30,6 @@ def normalize(value):
     return ''.join(c for c in unicodedata.normalize('NFD', value.lower().replace('đ', 'd')) if unicodedata.category(c) != 'Mn')
 
 
-async def arrange_guidance(lines):
-    """LLM chỉ sắp xếp các câu hướng dẫn cố định, không nhận triệu chứng/hồ sơ tự do."""
-    settings = get_settings()
-    require_provider(settings)
-    system = 'Sắp xếp nguyên văn các câu hướng dẫn, không thêm/bớt/sửa. Trả JSON {"lines": [các câu]}.'
-    prompt = json.dumps({'lines': lines}, ensure_ascii=False)
-    try:
-        async with asyncio.timeout(settings.timeout_seconds):
-            async with httpx.AsyncClient(timeout=settings.timeout_seconds, follow_redirects=False) as client:
-                if settings.provider in GOOGLE_PROVIDERS:
-                    response = await client.post(**gemini_request_options(settings), json={'systemInstruction': {'parts': [{'text': system}]},
-                        'contents': [{'role': 'user', 'parts': [{'text': prompt}]}], 'generationConfig': {'temperature': 0.1, 'responseMimeType': 'application/json'}})
-                    response.raise_for_status()
-                    content = ''.join(p.get('text', '') for p in response.json()['candidates'][0]['content']['parts'])
-                else:
-                    response = await client.post(f'{settings.base_url}/chat/completions', headers={'Authorization': f'Bearer {settings.api_key}'},
-                        json={'model': settings.model, 'temperature': 0.1, 'response_format': {'type': 'json_object'},
-                        'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': prompt}]})
-                    response.raise_for_status()
-                    content = response.json()['choices'][0]['message']['content']
-                if not isinstance(content, str) or len(content) > 10000:
-                    raise provider_error()
-                result = json.loads(content).get('lines')
-                if isinstance(result, list) and all(isinstance(item, str) for item in result) and sorted(result) == sorted(lines):
-                    return result, True
-    except (httpx.HTTPError, httpx.InvalidURL, TimeoutError, ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
-        log_provider_failure(error, settings.provider)
-        raise provider_error(error)
-    raise provider_error()
-
-
 async def triage(request: TriageRequest):
     text = normalize(request.symptoms)
     # Tín hiệu khẩn cấp ưu tiên hơn gợi ý dịch vụ, không khẳng định nguyên nhân bệnh.
@@ -83,8 +47,8 @@ async def triage(request: TriageRequest):
 
 
 
-async def care_guide(request: CareRequest):
-    text = normalize(request.ChuanDoan + ' ' + request.KetLuan)
+def build_care_guide(request: CareRequest):
+    text = normalize(re.sub(r'\s*\[R1:[^\]\r\n]*\]\s*$', '', request.ChuanDoan + ' ' + request.KetLuan))
     lines = ['Ưu tiên hướng dẫn và lịch hẹn do bác sĩ điều trị trực tiếp cung cấp.',
              'Vệ sinh răng miệng nhẹ nhàng; trao đổi với bác sĩ về cách làm sạch phù hợp vùng đang điều trị.',
              'Không tự đổi liều, ngừng thuốc hoặc sử dụng kháng sinh khi chưa trao đổi với bác sĩ.']
@@ -101,6 +65,9 @@ async def care_guide(request: CareRequest):
         lines += ['Cung cấp tên chất/thuốc từng gây dị ứng và biểu hiện đã gặp; không tự thử lại sản phẩm nghi gây phản ứng.']
     if 'tai kham' in text or 'cat chi' in text:
         lines += ['Xác nhận lịch tái khám/cắt chỉ với phòng khám theo kết luận của bác sĩ; không tự suy ra thời điểm từ phiếu tham khảo này.']
-    lines, used = await arrange_guidance(lines)
     return {'instructions': lines, 'warning': 'Khó thở, khó nuốt, sưng lan mặt/cổ hoặc chảy máu không cầm cần được cấp cứu ngay. Đau/sưng tăng hoặc sốt sau khám cần liên hệ cơ sở điều trị sớm.',
-            'disclaimer': DISCLAIMER, 'llmUsed': used}
+            'disclaimer': DISCLAIMER, 'llmUsed': False}
+
+
+async def care_guide(request: CareRequest):
+    return build_care_guide(request)

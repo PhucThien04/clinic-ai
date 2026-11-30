@@ -8,8 +8,7 @@ import { clinicalError } from '../utils/clinicalExamUtils';
 import {getAIResults,analyzeExamWithAI} from '../services/aiService';
 import type {AIResultRecord,VitalAlertItem,AIAnalyzeResponse} from '../services/aiService';
 import {aiDisclaimer as defaultDisclaimer} from '../utils/aiConfig';
-import {parseOdontogram,serializeOdontogram,syncDentalNarrative} from '../utils/odontogramUtils';
-import type {Odontogram} from '../utils/odontogramUtils';
+import {stripOdontogramMarker} from '../utils/odontogramUtils';
 
 export function useDoctorExam() {
   const clinicalQueue = useClinicalQueue(true);
@@ -54,7 +53,7 @@ export function useDoctorExam() {
     setDiagnosisData({ ChuanDoan: '', KetLuan: '' }); setSaveError(''); setSaveMessage('');
     const record = await patient.fetchPatientExam(id);
     if (!record||version!==selectionVersion.current)return;
-    setDiagnosisData({ ChuanDoan: record.ChuanDoan ?? '', KetLuan: record.KetLuan ?? '' });
+    setDiagnosisData({ ChuanDoan: stripOdontogramMarker(record.ChuanDoan), KetLuan: stripOdontogramMarker(record.KetLuan) });
     if(record.IdChiTietLD){
       const request=++aiRequest.current;setLoadingAI(true);
       try{const results=await getAIResults(record.IdChiTietLD);if(version===selectionVersion.current&&request===aiRequest.current)setAIResults(results);}
@@ -77,7 +76,7 @@ export function useDoctorExam() {
   const handleSaveDiagnosis = async (event: FormEvent) => {
     event.preventDefault();
     if (!patient.patientRecord || saving) return;
-    if(diagnosisData.KetLuan.length>255||diagnosisData.ChuanDoan.length>255){setSaveError('Chẩn đoán hoặc kết luận và sơ đồ răng vượt 255 ký tự. Vui lòng rút gọn; hệ thống không cắt mất dữ liệu.');return;}
+    if(diagnosisData.KetLuan.length>255||diagnosisData.ChuanDoan.length>255){setSaveError('Chẩn đoán hoặc kết luận vượt 255 ký tự. Vui lòng rút gọn; hệ thống không cắt mất dữ liệu.');return;}
     const version = selectionVersion.current;
     setSaving(true); setSaveError(''); setSaveMessage('');
     try {
@@ -86,19 +85,13 @@ export function useDoctorExam() {
       await clinicalQueue.refreshQueue();
       if (version !== selectionVersion.current) return;
       const record = await patient.fetchPatientExam(patient.patientRecord.IdHoSoBenhNhan);
-      if (record) setDiagnosisData({ ChuanDoan: record.ChuanDoan ?? '', KetLuan: record.KetLuan ?? '' });
+      if (record) setDiagnosisData({ ChuanDoan: stripOdontogramMarker(record.ChuanDoan), KetLuan: stripOdontogramMarker(record.KetLuan) });
     } catch (error) { if (version === selectionVersion.current) setSaveError(clinicalError(error)); }
     finally { setSaving(false); }
   };
   const canSave = !!patient.patientRecord?.IdChiTietLD && patient.patientRecord.TrangThaiLich !== 'Đã hủy';
   useClinicalNotificationSelection(clinicalQueue,fetchPatientExam);
-  const dental=parseOdontogram(diagnosisData.KetLuan);
-  const updateOdontogram=(chart:Odontogram)=>setDiagnosisData(previous=>({...previous,
-    ChuanDoan:syncDentalNarrative(previous.ChuanDoan,chart),
-    KetLuan:serializeOdontogram(syncDentalNarrative(parseOdontogram(previous.KetLuan).text,chart),chart)}));
-  const updateConclusion=(text:string)=>setDiagnosisData(previous=>({...previous,KetLuan:serializeOdontogram(text,parseOdontogram(previous.KetLuan).chart)}));
   return { ...clinicalQueue, ...patient, diagnosisData, setDiagnosisData, saving, saveError, saveMessage, canSave,
-    odontogram:dental.chart,conclusionText:dental.text,updateOdontogram,updateConclusion,
     aiOpen, openAIPanel, closeAIPanel, toggleAIPanel,
     aiResults,vitalAlerts,aiDisclaimer,aiMetadata,loadingAI,analyzingAI,aiError,handleAnalyzeAI,
     fetchPatientExam, handleSaveDiagnosis, handleClosePatient };

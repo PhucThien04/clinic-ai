@@ -14,7 +14,7 @@ import type {AppointmentTab} from '../utils/appointmentStatus';
 
 import {clinicService} from '../services/clinicService';
 import type {ServiceItem} from '../services/clinicService';
-import {availableBookingSchedules,filterBookingSchedules,serviceBookingReason,bookingSchedulesForDate} from '../utils/bookingFilters';
+import {availableBookingSchedules,filterBookingSchedules,serviceBookingReason,bookingSchedulesForDate,parseBookingReason,initialBookingDate} from '../utils/bookingFilters';
 import type {BookingSchedule as ScheduleItem} from '../utils/bookingFilters';
 import {normalizeClinicalSearch,getVietnamToday} from '../utils/clinicalExamUtils';
 import {useNotificationHighlight} from './useNotificationHighlight';
@@ -56,6 +56,9 @@ export const usePatientBooking = () => {
   const [services,setServices]=useState<ServiceItem[]>([]);
   const [doctorSearch,setDoctorSearch]=useState('');
   const [serviceFilter,setServiceFilter]=useState('');
+  const [eventFilter,setEventFilter]=useState('');
+  const [dataLoaded,setDataLoaded]=useState(false);
+  const handledReason=useRef<string|null>(null);
   const autoReason=useRef('');
   const [selectedDate, setSelectedDate] = useState<string>(getVietnamToday);
   const [selectedScheduleId, setSelectedScheduleId] = useState<string>("");
@@ -80,12 +83,19 @@ export const usePatientBooking = () => {
   const bookingParams=new URLSearchParams(location.search);
   const preferredDoctor=bookingParams.get('doctorId')||'';
   const queryReason=bookingParams.get('reason')?.slice(0,255)||'';
-  const incomingReason=queryReason||location.state?.defaultReason;
+  const incomingReason=queryReason||(typeof location.state?.defaultReason==='string'?location.state.defaultReason.slice(0,255):'');
   const requestedProfileId=bookingParams.get('profileId');
   useEffect(()=>{let active=true;const id=resolveProfileId(profiles,requestedProfileId);if(id)queueMicrotask(()=>{if(active)setSelectedProfile(id);});return()=>{active=false;};},[profiles,requestedProfileId,location.key]);
   useEffect(() => {
     let active=true;
-    if(incomingReason)queueMicrotask(()=>{if(active)setLiDoKham(incomingReason);});
+    if(incomingReason)queueMicrotask(()=>{
+      if(!active)return;
+      setLiDoKham(incomingReason);
+      if(handledReason.current!==incomingReason){
+        const intent=parseBookingReason(incomingReason);
+        setServiceFilter(intent.service);setEventFilter(intent.event);
+      }
+    });
     return()=>{active=false;};
   }, [incomingReason]);
 
@@ -102,6 +112,7 @@ export const usePatientBooking = () => {
       ]);
 
       setServices(resServices.data||[]);
+      setDataLoaded(true);
       setSchedules(resSched.data || []);
       setAppointments(resApt.data || []);
 
@@ -135,23 +146,42 @@ export const usePatientBooking = () => {
   useEffect(()=>{const timer=window.setInterval(()=>setNow(Date.now()),1000);return()=>window.clearInterval(timer);},[]);
   const availableSchedules=useMemo(()=>availableBookingSchedules(schedules,bookedScheduleIds,now),[schedules,bookedScheduleIds,now]);
   const doctors=Array.from(new Map(availableSchedules.filter(row=>row.IdBacSi).map(row=>[row.IdBacSi!,{id:row.IdBacSi!,name:row.TenBacSi}])).values());
-  const relevantSchedules=useMemo(()=>filterBookingSchedules(availableSchedules,preferredDoctor,doctorSearch,serviceFilter),[availableSchedules,preferredDoctor,doctorSearch,serviceFilter]);
+  const relevantSchedules=useMemo(()=>filterBookingSchedules(availableSchedules,preferredDoctor,doctorSearch,serviceFilter,eventFilter),[availableSchedules,preferredDoctor,doctorSearch,serviceFilter,eventFilter]);
+  useEffect(()=>{
+    if(!dataLoaded||!incomingReason||handledReason.current===incomingReason)return;
+    let active=true;
+    queueMicrotask(()=>{
+      if(!active||handledReason.current===incomingReason)return;
+      handledReason.current=incomingReason;
+      const intent=parseBookingReason(incomingReason,services);
+      setServiceFilter(intent.service);setEventFilter(intent.event);setSelectedScheduleId('');
+      if(intent.service)autoReason.current=incomingReason;
+      if(intent.service||intent.event){
+        const dates=Array.from(new Set(filterBookingSchedules(availableSchedules,preferredDoctor,doctorSearch,intent.service,intent.event).map(row=>row.NgayLamViec.split('T')[0]))).sort();
+        setSelectedDate(initialBookingDate(dates,getVietnamToday()));
+      }
+    });
+    return()=>{active=false;};
+  },[dataLoaded,incomingReason,services,availableSchedules,preferredDoctor,doctorSearch]);
   const availableDates=Array.from(new Set(relevantSchedules.map(row=>row.NgayLamViec.split('T')[0]))).sort();
   const effectiveDate=selectedDate;
   const filteredSchedules=bookingSchedulesForDate(relevantSchedules,effectiveDate);
   const effectiveScheduleId=filteredSchedules.some(row=>row.IdLichLamViec===selectedScheduleId)?selectedScheduleId:'';
   const changeDoctor=(id:string)=>{
+    handledReason.current=incomingReason||'';
     const params=new URLSearchParams(location.search);if(id)params.set('doctorId',id);else params.delete('doctorId');
     setSelectedScheduleId('');navigate({pathname:location.pathname,search:params.toString()},{replace:true,state:location.state});
   };
   const changeServiceFilter=(value:string)=>{
+    handledReason.current=incomingReason||'';
     setServiceFilter(value);setSelectedScheduleId('');
     const selected=services.find(row=>normalizeClinicalSearch(row.TenDichVu)===normalizeClinicalSearch(value));
     const reason=selected?serviceBookingReason(liDoKham,autoReason.current,selected.TenDichVu):null;
     if(reason!==null){autoReason.current=reason;setLiDoKham(reason);}
   };
-  const resetFilters=()=>{setSelectedDate(getVietnamToday());setDoctorSearch('');setServiceFilter('');setSelectedScheduleId('');changeDoctor('');};
-  const selectDate=(date:string)=>{setSelectedDate(date);setSelectedScheduleId('');};
+  const resetFilters=()=>{setSelectedDate(getVietnamToday());setDoctorSearch('');setServiceFilter('');setEventFilter('');setSelectedScheduleId('');changeDoctor('');};
+  const clearEventFilter=()=>{handledReason.current=incomingReason||'';setEventFilter('');setSelectedScheduleId('');};
+  const selectDate=(date:string)=>{handledReason.current=incomingReason||'';setSelectedDate(date);setSelectedScheduleId('');};
 
   const handleBooking = async (e: FormEvent) => {
     e.preventDefault();
@@ -267,8 +297,8 @@ export const usePatientBooking = () => {
   const appointmentStatusTabs=useMemo(()=>appointmentTabs.map(tab=>({...tab,count:appointments.filter(appointment=>matchesAppointmentStatus(appointment,tab.value,now)).length})),[appointments,now]);
   const filteredAppointments=useMemo(()=>appointments.filter(appointment=>matchesAppointmentStatus(appointment,appointmentTab,now)),[appointments,appointmentTab,now]);
   return {
-    preferredDoctor,clearDoctorPreference:()=>changeDoctor(''),changeDoctor,doctorSearch,setDoctorSearch:(value:string)=>{setDoctorSearch(value);setSelectedScheduleId('');},doctors,services,serviceFilter,changeServiceFilter,
-    notification,resetFilters,hasFilters:!!(effectiveDate!==getVietnamToday()||preferredDoctor||doctorSearch||serviceFilter),
+    preferredDoctor,clearDoctorPreference:()=>changeDoctor(''),changeDoctor,doctorSearch,setDoctorSearch:(value:string)=>{handledReason.current=incomingReason||'';setDoctorSearch(value);setSelectedScheduleId('');},doctors,services,serviceFilter,changeServiceFilter,eventFilter,clearEventFilter,
+    notification,resetFilters,hasFilters:!!(effectiveDate!==getVietnamToday()||preferredDoctor||doctorSearch||serviceFilter||eventFilter),
     serviceFilterEmpty:!!serviceFilter&&!relevantSchedules.length,today:getVietnamToday(),
     getAppointmentTiming:(appointment:AppointmentItem)=>appointmentTiming(appointment,now),
     appointmentTab,setAppointmentTab,appointmentStatusTabs,filteredAppointments,

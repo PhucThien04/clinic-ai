@@ -1,3 +1,4 @@
+const {buildCareGuide}=require('../utils/careGuide');
 const {rejectAIResponse,forwardAIError}=require('../utils/aiErrors');
 const pool = require('../config/db');
 const examination = require('./examinationService');
@@ -50,10 +51,9 @@ exports.careGuide = async (id, user) => {
   if (user.VaiTro === 'Bệnh nhân' && owner.IdTaiKhoan !== user.IdTaiKhoan) fail(403, 'Bạn không có quyền xem hồ sơ này.');
   const record = await examination.getPatientExamInfo(id);
   if (!record?.IdChiTietLD || record.TrangThaiLich !== 'Hoàn thành') fail(409, 'Chỉ xuất phiếu cho lượt khám đã hoàn thành.');
-  const guide = await callAssistant('care-guide', {ChuanDoan: record.ChuanDoan || '', KetLuan: record.KetLuan || '',
-    tienSuBenh: record.tienSuBenh.slice(0, 100).map(item => item.TenBenh)});
+  const guide = buildCareGuide(record);
   const clinic = (await pool.query(`SELECT TenPhongKham AS "TenPhongKham",DiaChi AS "DiaChi",SoDienThoai AS "SoDienThoai",Email AS "Email"
     FROM PHONGKHAM p JOIN LICHLAMVIEC l ON l.IdPhongKham=p.IdPhongKham
     JOIN CHITIETLICHDAT c ON c.IdLichLamViec=l.IdLichLamViec WHERE c.IdChiTietLD=$1`, [record.IdChiTietLD])).rows[0];
-  return {...guide, exam: record, clinicInfo: clinic};
+  return {...guide, exam: record, clinicInfo: clinic || {TenPhongKham: record.TenPhongKham || '', DiaChi: '', SoDienThoai: '', Email: ''}};
 };

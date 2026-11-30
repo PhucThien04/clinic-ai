@@ -1,8 +1,7 @@
 import type {PatientProfile} from '../../hooks/usePatientHistory';
-import {OdontogramChart} from '../../components/clinical/OdontogramChart';
 import {VitalSignsChart} from '../../components/clinical/VitalSignsChart';
 import {ExamPrintSheet} from '../../components/clinical/ExamPrintSheet';
-import {parseOdontogram} from '../../utils/odontogramUtils';
+import {stripOdontogramMarker} from '../../utils/odontogramUtils';
 import {vitalInputs} from '../../utils/clinicalExamUtils';
 import React, { useState } from "react";
 import DashboardLayout from "../../components/DashboardLayout/DashboardLayout";
@@ -373,7 +372,6 @@ export default function PatientMedicalHistory(): React.JSX.Element {
                       data-notification-target={record.IdChiTietLD}
                       className={`[border:1px_solid_#e2e8f0] rounded-[8px] mb-5 overflow-hidden ${notification.className(record.IdChiTietLD)}`}
                     >
-                      {parseOdontogram(record.KetLuan).hasChart&&<OdontogramChart value={parseOdontogram(record.KetLuan).chart} readOnly/>}
                       {record.TrangThaiLich==='Hoàn thành'&&record.IdHoSoBenhNhan&&<div className="p-3"><ExamPrintSheet profileId={record.IdHoSoBenhNhan}/></div>}
                       <div className="bg-slate-50 p-4 [border-bottom:1px_solid_#e2e8f0] flex justify-between items-center">
                         <div className="font-bold text-sky-600 flex items-center gap-[6px]">
@@ -418,7 +416,7 @@ export default function PatientMedicalHistory(): React.JSX.Element {
                               className="whitespace-pre-wrap text-sm font-semibold leading-6 text-amber-700"
 
                             >
-                              {record.ChuanDoan || "Chưa có chẩn đoán"}
+                              {stripOdontogramMarker(record.ChuanDoan) || "Chưa có chẩn đoán"}
                             </div>
                           </div>
                           <div className="mb-4">
@@ -435,7 +433,7 @@ export default function PatientMedicalHistory(): React.JSX.Element {
                                  className="shrink-0! mt-[2px]!"
                               />
                               <span className="whitespace-pre-wrap">
-                                {parseOdontogram(record.KetLuan).text || "Chưa có kết luận"}
+                                {stripOdontogramMarker(record.KetLuan) || "Chưa có kết luận"}
                               </span>
                             </div>
                           </div>

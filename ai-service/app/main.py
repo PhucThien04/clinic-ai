@@ -11,6 +11,7 @@ from app.services.patient_assistant import triage, care_guide
 app = FastAPI(title='Clinic AI – Hỗ trợ lâm sàng', version='1.0')
 
 app.post('/api/v1/triage')(triage)
+# Tổng hợp xác định từ phiếu khám; hoạt động độc lập với cấu hình/provider AI.
 app.post('/api/v1/care-guide')(care_guide)
 
 
