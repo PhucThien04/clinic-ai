@@ -26,6 +26,7 @@ clinic-ai/
 │   ├── .env.example
 │   ├── package.json, package-lock.json
 │   ├── src/ (config, controllers, middlewares, routes, services, utils)
+│   ├── scripts/ (seed_month_schedules.sql — DML chạy thủ công)
 │   └── migrations/ (SQL thủ công, không chạy tự động)
 ├── frontend/
 │   ├── Dockerfile
@@ -101,8 +102,29 @@ Backend bind mount src/ và chạy nodemon; Frontend mount src/ và index.html c
 
 ## Chạy trực tiếp trên host (tùy chọn)
 
+Ở Bước 2 đặt lịch, calendar được thu gọn tối đa 260px; ba ô tìm tên bác sĩ, chọn bác sĩ và chọn dịch vụ dùng lưới đồng nhất. Dịch vụ dùng select native (không datalist), vẫn lọc ghi chú ca và chỉ tự điền lý do khi phù hợp.
+
 Dùng Node.js 22.14+ và Python 3.11+; container AI dùng Python 3.12. Dừng các service ứng dụng Compose cần thay thế trước để tránh xung đột cổng; giữ db chạy. Backend host dùng DB_HOST=localhost và AI_SERVICE_URL=http://localhost:8000 trong .env cục bộ. Chạy npm ci rồi npm run dev ở backend/ và frontend/; AI cài requirements vào .venv rồi chạy python -m uvicorn app.main:app --reload --port 8000. PowerShell chặn npm.ps1 thì dùng npm.cmd.
 
 ## Kiểm thử
+
+### Ca làm việc mẫu tháng 12/2026
+
+Script thủ công [backend/scripts/seed_month_schedules.sql](./backend/scripts/seed_month_schedules.sql) chỉ INSERT DML, không chạy từ startup/request. Tạo tối đa 124 ca trong 01–31/12/2026, bốn khung 08:00–08:30, 09:30–10:00, 14:00–14:30, 16:00–16:30; xoay vòng bác sĩ Hoạt động và dịch vụ Hiển thị/Hoạt động của phòng khám đầu tiên. Ghi chú dùng tên dịch vụ để thử dropdown; không có dịch vụ thì ghi Khám tổng quát. NguoiCapNhat lấy chủ phòng khám. Cần có phòng khám và ít nhất một bác sĩ hoạt động, nếu thiếu sẽ không chèn dòng nào.
+
+ID cố định LLV2612DD000N đúng 13 ký tự; ON CONFLICT bỏ qua ID đã tồn tại, đồng thời bỏ ca trùng giờ bác sĩ đang hoạt động. Không sửa/xóa ca hoặc lịch hẹn hiện có. Chạy lại không làm tăng dữ liệu trùng. Các ngày/giờ đã qua vẫn nằm trong dữ liệu kiểm thử nhưng giao diện không cho đặt.
+
+Từ gốc dự án, với container db đang chạy (đổi user/database trong lệnh nếu môi trường dùng tên khác):
+
+```powershell
+docker cp backend/scripts/seed_month_schedules.sql db:/tmp/clinic-ai-seed-month-schedules.sql
+docker compose exec -T db psql -U postgres -d clinic_duc_tin -v ON_ERROR_STOP=1 -f /tmp/clinic-ai-seed-month-schedules.sql
+```
+
+Hoặc dùng psql trên host, nhập mật khẩu khi được hỏi, không ghi mật khẩu vào lệnh:
+
+```powershell
+psql -h localhost -p 5432 -U postgres -d clinic_duc_tin -v ON_ERROR_STOP=1 -f backend/scripts/seed_month_schedules.sql
+```
 
 Khi tests/ cục bộ có sẵn: backend chạy npm test và npm run test:integration; frontend chạy npm run lint, npm run build và node --test tests/patientActions.test.cjs; ai-service chạy python -m pytest. Integration dùng schema patient_test_*/clinical_test_* cách ly; không reset DB chính. Clone mới không chứa tests/ theo quy ước Git. Không dùng git add -f. Thay đổi thuần Docker cần kiểm tra compose config --quiet, build image, HTTP/health và bảo toàn volume/dữ liệu.
