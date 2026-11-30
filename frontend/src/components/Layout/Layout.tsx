@@ -1,6 +1,5 @@
 ﻿import type {ReactNode} from 'react';
 import {PatientTriageWidget} from '../clinical/PatientTriageWidget';
-import {QuickSupportDock} from '../clinical/QuickSupportDock';
 import {Link, useLocation, useNavigate} from 'react-router-dom';
 import {Activity, LogOut, LogIn, Calendar, FileText, Users, Building2, HeartPulse, Stethoscope, Clock, MapPin, Phone, Mail, ArrowUpRight, Menu, X} from 'lucide-react';
 import {UserAvatar} from '../management/MediaImage';
@@ -55,9 +54,8 @@ export default function Layout({children}: {children: ReactNode}) {
         </div>
       </div>
     </header>
-    <main className={location.pathname==='/'?'w-full flex-1':`mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:py-10 ${canBook?'xl:pr-48':''}`}>{children}</main>
+    <main className={location.pathname==='/'?'w-full flex-1':`mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:py-10`}>{children}</main>
     <PatientTriageWidget/>
-    <QuickSupportDock/>
     <footer className="border-t border-slate-800 bg-slate-900 text-sm text-slate-300">
       <div className="mx-auto grid max-w-7xl gap-10 px-6 py-12 sm:grid-cols-2 lg:grid-cols-4">
         <div><Link to="/" className="flex items-start gap-2 text-lg font-bold text-white"><Activity size={24} className="mt-1 shrink-0 text-sky-400"/>{clinic.name}</Link><p className="mt-4 whitespace-pre-line leading-7 text-slate-400">{clinic.description}</p></div>

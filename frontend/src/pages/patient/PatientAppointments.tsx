@@ -1,6 +1,5 @@
 import React from "react";
 import {PatientTriageWidget} from '../../components/clinical/PatientTriageWidget';
-import {QuickSupportDock} from '../../components/clinical/QuickSupportDock';
 import DashboardLayout from "../../components/DashboardLayout/DashboardLayout";
 import {
   Calendar,
@@ -44,7 +43,7 @@ export default function PatientAppointments(): React.JSX.Element {
 
   return (
     <DashboardLayout>
-      <div className="max-w-300 mx-auto my-0 flex flex-col gap-[30px] xl:pr-44">
+      <div className="max-w-300 mx-auto my-0 flex flex-col gap-[30px]">
         <div>
           <h1 className="text-[24px] text-slate-900 mb-2">Hệ Thống Đặt Lịch Khám Trực Tuyến</h1>
           <p className="text-slate-500 text-[14px]">
@@ -317,7 +316,6 @@ export default function PatientAppointments(): React.JSX.Element {
         </div>
       )}
       <PatientTriageWidget/>
-      <QuickSupportDock/>
     </DashboardLayout>
   );
 }

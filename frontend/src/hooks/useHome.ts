@@ -12,12 +12,17 @@ export function useHome() {
   const [serviceIndex, setServiceIndex] = useState(0);
   const totalSlides = Math.max(1, Math.ceil(clinic.services.length / 4));
   const currentSlide = Math.min(serviceIndex, totalSlides - 1);
+  const serviceImage=clinic.services.find(service=>service.HinhAnh);
+  const eventImage=clinic.events.find(event=>event.HinhAnh);
+  const showcase=serviceImage?{src:serviceImage.HinhAnh,title:serviceImage.TenDichVu}
+    :eventImage?{src:eventImage.HinhAnh,title:eventImage.TieuDe}:null;
   const handleBooking = (defaultReason = 'Đăng ký khám tổng quát') => {
     if (!user) navigate(loginForBooking(bookingLink(defaultReason)));
     else if (user.VaiTro === 'Bệnh nhân') navigate('/patient-appointments', {state: {defaultReason}});
     else navigate(getActorWorkspace(user.VaiTro)?.path || '/profile');
   };
   return {...clinic, canBook: !user || user.VaiTro === 'Bệnh nhân', handleBooking, currentSlide, totalSlides,
+    showcase,
     handleEvent: (title: string) => {
       if (user && user.VaiTro !== 'Bệnh nhân') navigate('/su-kien');
       else handleBooking(`Tham gia sự kiện: ${title}`);

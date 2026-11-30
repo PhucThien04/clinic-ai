@@ -5,14 +5,12 @@ import {patientTriageService} from '../services/patientTriageService';
 import type {TriageResult} from '../services/patientTriageService';
 import {getApiErrorMessage} from '../utils/apiErrors';
 import {bookingLink,loginForBooking} from '../utils/bookingIntent';
-import {triageOpenEvent} from './useQuickSupport';
 export function usePatientTriage(){
   const user=useCurrentUser();const navigate=useNavigate();const request=useRef(0);
   const [open,setOpen]=useState(false);const [symptoms,setSymptoms]=useState('');const [result,setResult]=useState<TriageResult|null>(null);
   const [submittedSymptom,setSubmittedSymptom]=useState('');
   const [loading,setLoading]=useState(false);const [error,setError]=useState('');
   useEffect(()=>()=>{request.current++;},[]);
-  useEffect(()=>{const show=()=>setOpen(true);window.addEventListener(triageOpenEvent,show);return()=>window.removeEventListener(triageOpenEvent,show);},[]);
   useEffect(()=>{if(!open)return;const close=(event:KeyboardEvent)=>{if(event.key==='Escape')setOpen(false);};window.addEventListener('keydown',close);return()=>window.removeEventListener('keydown',close);},[open]);
   const analyze=async()=>{if(loading)return;const question=symptoms.trim();if(question.length<5)return;const version=++request.current;setSubmittedSymptom(question);setSymptoms('');setLoading(true);setError('');setResult(null);
     try{const data=await patientTriageService.triage(question);if(version===request.current)setResult(data);}

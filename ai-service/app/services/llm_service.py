@@ -1,6 +1,6 @@
 import asyncio
 import json
-from urllib.parse import quote
+from app.services.provider_utils import gemini_request_options, log_provider_failure
 
 import httpx
 
@@ -20,8 +20,7 @@ async def generate_results(request: AnalyzeRequest, source: list[ResultBlock], s
             async with httpx.AsyncClient(timeout=settings.timeout_seconds, follow_redirects=False) as client:
                 prompt = build_user_prompt(request, provider_source)
                 if settings.provider == 'gemini':
-                    response = await client.post(f'{settings.base_url}/models/{quote(settings.model.removeprefix("models/"), safe="")}:generateContent',
-                        headers={'x-goog-api-key': settings.api_key}, json={
+                    response = await client.post(**gemini_request_options(settings), json={
                             'systemInstruction': {'parts': [{'text': SYSTEM_PROMPT}]},
                             'contents': [{'role': 'user', 'parts': [{'text': prompt}]}],
                             'generationConfig': {'temperature': 0.15, 'responseMimeType': 'application/json'},
@@ -44,5 +43,6 @@ async def generate_results(request: AnalyzeRequest, source: list[ResultBlock], s
                         return source, False
                 parsed.ketQua[0].NoiDung = administrative_line + '\n' + parsed.ketQua[0].NoiDung
                 return parsed.ketQua, True
-    except (httpx.HTTPError, httpx.InvalidURL, TimeoutError, ValueError, KeyError, IndexError, TypeError, AttributeError):
+    except (httpx.HTTPError, httpx.InvalidURL, TimeoutError, ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
+        log_provider_failure(error, settings.provider)
         return source, False

@@ -3,7 +3,7 @@ import asyncio
 import json
 import re
 import unicodedata
-from urllib.parse import quote
+from app.services.provider_utils import gemini_request_options, log_provider_failure
 
 import httpx
 from pydantic import Field
@@ -44,8 +44,7 @@ async def arrange_guidance(lines):
         async with asyncio.timeout(settings.timeout_seconds):
             async with httpx.AsyncClient(timeout=settings.timeout_seconds, follow_redirects=False) as client:
                 if settings.provider == 'gemini':
-                    response = await client.post(f'{settings.base_url}/models/{quote(settings.model.removeprefix("models/"), safe="")}:generateContent',
-                        headers={'x-goog-api-key': settings.api_key}, json={'systemInstruction': {'parts': [{'text': system}]},
+                    response = await client.post(**gemini_request_options(settings), json={'systemInstruction': {'parts': [{'text': system}]},
                         'contents': [{'role': 'user', 'parts': [{'text': prompt}]}], 'generationConfig': {'temperature': 0.1, 'responseMimeType': 'application/json'}})
                     response.raise_for_status()
                     content = ''.join(p.get('text', '') for p in response.json()['candidates'][0]['content']['parts'])
@@ -60,7 +59,8 @@ async def arrange_guidance(lines):
                 result = json.loads(content).get('lines')
                 if isinstance(result, list) and all(isinstance(item, str) for item in result) and sorted(result) == sorted(lines):
                     return result, True
-    except (httpx.HTTPError, httpx.InvalidURL, TimeoutError, ValueError, KeyError, IndexError, TypeError, AttributeError):
+    except (httpx.HTTPError, httpx.InvalidURL, TimeoutError, ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
+        log_provider_failure(error, settings.provider)
         pass
     return lines, False
 

@@ -4,12 +4,14 @@ from pathlib import Path
 
 from dotenv import dotenv_values
 
+GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta'
+
 
 @dataclass(frozen=True)
 class Settings:
     provider: str = 'gemini'
     api_key: str = field(default='', repr=False)
-    base_url: str = 'https://generativelanguage.googleapis.com/v1beta'
+    base_url: str = GEMINI_BASE_URL
     model: str = 'gemini-2.5-flash'
     timeout_seconds: float = 20
 

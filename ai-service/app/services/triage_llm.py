@@ -3,7 +3,7 @@ import asyncio
 import json
 import re
 from typing import Literal
-from urllib.parse import quote
+from app.services.provider_utils import gemini_request_options, log_provider_failure
 
 import httpx
 from pydantic import Field
@@ -42,8 +42,7 @@ Trả đúng JSON: {"summary":"...","urgency":"routine|urgent","warning":"...",
         async with asyncio.timeout(settings.timeout_seconds):
             async with httpx.AsyncClient(timeout=settings.timeout_seconds, follow_redirects=False) as client:
                 if settings.provider == 'gemini':
-                    response = await client.post(f'{settings.base_url}/models/{quote(settings.model.removeprefix("models/"), safe="")}:generateContent',
-                        headers={'x-goog-api-key': settings.api_key}, json={
+                    response = await client.post(**gemini_request_options(settings), json={
                             'systemInstruction': {'parts': [{'text': system}]},
                             'contents': [{'role': 'user', 'parts': [{'text': prompt}]}],
                             'generationConfig': {'temperature': 0.1, 'responseMimeType': 'application/json', 'maxOutputTokens': 1800}})
@@ -67,5 +66,6 @@ Trả đúng JSON: {"summary":"...","urgency":"routine|urgent","warning":"...",
                 if re.search(r'[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|\b\d{9,12}\b|\b\d+(?:[.,]\d+)?\s*(?:mg|mcg|ml|viên|lần/ngày)\b|amoxicillin|ibuprofen|paracetamol|augmentin|clindamycin', output, re.I):
                     return None, 'invalid_response'
                 return analysis, None
-    except (httpx.HTTPError, httpx.InvalidURL, TimeoutError, ValueError, KeyError, IndexError, TypeError, AttributeError):
+    except (httpx.HTTPError, httpx.InvalidURL, TimeoutError, ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
+        log_provider_failure(error, settings.provider)
         return None, 'provider_error'
