@@ -23,14 +23,20 @@ exports.getManagedAppointments = management.handle(async (req,res) => {
   res.json(result.rows);
 });
 exports.updateAppointmentStatus = management.handle(async (req,res) => {
+  const id=typeof req.params.id==='string'?req.params.id.trim():'';
+  if(!/^CT[A-Za-z0-9]{11}$/.test(id))fail(400,'Mã chi tiết lịch đặt không hợp lệ (CT và 11 ký tự chữ/số).');
   const target = management.choice(req.body?.TrangThai,['Đã xác nhận','Đã hủy'],'Trạng thái');
   await management.transaction(async client => {
     const result = await client.query(`SELECT d.IdLichDat AS "IdLichDat",d.TrangThai AS "TrangThai"
-      FROM CHITIETLICHDAT c JOIN LICHDAT d ON d.IdLichDat=c.IdLichDat WHERE c.IdChiTietLD=$1 FOR UPDATE OF c,d`,[req.params.id]);
+      FROM CHITIETLICHDAT c JOIN LICHDAT d ON d.IdLichDat=c.IdLichDat WHERE c.IdChiTietLD=$1 FOR UPDATE OF c,d`,[id]);
     if(!result.rows.length) fail(404,'Không tìm thấy lịch đặt.');
     const row=result.rows[0];
     if(!((row.TrangThai==='Đã đặt' && ['Đã xác nhận','Đã hủy'].includes(target)) || (row.TrangThai==='Đã xác nhận' && target==='Đã hủy'))) fail(409,'Không thể chuyển trạng thái lịch hiện tại. Lịch đã xử lý hoặc đang khám.');
-    await client.query(`UPDATE LICHDAT SET TrangThai=$1,ThoiDiemCapNhat=NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh' WHERE IdLichDat=$2`,[target,row.IdLichDat]);
+    const updated=await client.query(`UPDATE LICHDAT SET TrangThai=$1,ThoiDiemCapNhat=NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh' WHERE IdLichDat=$2 AND TrangThai=$3`,[target,row.IdLichDat.trim(),row.TrangThai]);
+    if(updated.rowCount!==1)fail(409,'Lịch đã được thay đổi. Vui lòng tải lại danh sách.');
+  }).catch(error=>{
+    if(['40P01','40001','55P03'].includes(error.code))fail(409,'Lịch đang được xử lý bởi người khác. Vui lòng tải lại và thử lại.');
+    throw error;
   });
   res.json({message:'Đã cập nhật trạng thái lịch đặt.'});
 });
