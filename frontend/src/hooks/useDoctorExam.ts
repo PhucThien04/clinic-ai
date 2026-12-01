@@ -18,7 +18,6 @@ export function useDoctorExam() {
   const [saveError, setSaveError] = useState('');
   const [saveMessage, setSaveMessage] = useState('');
   const [aiOpen, setAiOpen] = useState(false);
-  const openAIPanel = () => setAiOpen(true);
   const closeAIPanel = () => setAiOpen(false);
   const toggleAIPanel = () => setAiOpen(open => !open);
   useEffect(() => {
@@ -92,7 +91,7 @@ export function useDoctorExam() {
   const canSave = !!patient.patientRecord?.IdChiTietLD && patient.patientRecord.TrangThaiLich !== 'Đã hủy';
   useClinicalNotificationSelection(clinicalQueue,fetchPatientExam);
   return { ...clinicalQueue, ...patient, diagnosisData, setDiagnosisData, saving, saveError, saveMessage, canSave,
-    aiOpen, openAIPanel, closeAIPanel, toggleAIPanel,
+    aiOpen, closeAIPanel, toggleAIPanel,
     aiResults,vitalAlerts,aiDisclaimer,aiMetadata,loadingAI,analyzingAI,aiError,handleAnalyzeAI,
     fetchPatientExam, handleSaveDiagnosis, handleClosePatient };
 }

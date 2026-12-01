@@ -37,9 +37,18 @@ Luôn tuân thủ nguyên tắc tách lớp (Separation of Concerns), **tuyệt 
 - **Transaction:** Các thao tác ghi nhiều bảng cùng lúc (tạo hồ sơ + người thân, tạo lịch đặt + chi tiết lịch đặt) phải bọc trong `BEGIN ... COMMIT / ROLLBACK`.
 - **Parameterized Queries:** Luôn dùng `$1, $2, ...` với thư viện `pg` để chống SQL Injection.
 
+### 4.3. Quy tắc Xóa bỏ Mã cũ (Dead Code Removal) khi Cập nhật Tính năng
+
+- Khi thêm, sửa, thay thế hoặc gỡ tính năng/luồng xử lý trên `frontend/`, `backend/` hoặc `ai-service/`, bắt buộc xóa hoàn toàn tệp, component, hook, service, route, controller, schema khai báo trong code, hàm thuần, state, prop, type/interface, import và nhánh điều kiện cũ không còn được tham chiếu. Quy tắc này không cho phép thay đổi schema PostgreSQL hay chạy DDL.
+- Không để code bị comment out, hàm dự phòng không gọi tới, biến hoặc tham số thừa. Chỉ giữ logic tương thích dữ liệu lịch sử đã lưu khi được mô tả rõ trong `PROJECT_SPEC.md`, ví dụ `stripOdontogramMarker` làm sạch hậu tố `[R1:...]` cũ.
+- Trước khi hoàn tất mỗi phiên, rà soát tham chiếu chéo trong toàn repo (kể cả import động, đăng ký route và entry point), rồi chạy `npm run lint` và `npm run build` tại `frontend/`. Kiểm tra riêng exports/props vì lint/build không chứng minh mọi export đều đang được dùng; kiểm thử Backend/AI phù hợp phần thay đổi.
+- Backend không chạy DDL/migration tự động khi khởi động hoặc trong request. Không commit `.env` và các thư mục `tests/`; không dùng `git add -f` để đưa lại chúng vào Git.
+
 ## 5. Quy tắc AI Service & Bảo mật
 - Giữ kiến trúc đơn giản: `React -> Node.js/Express -> PostgreSQL` và `Node.js/Express -> Python/FastAPI -> External AI API`.
 - `ai-service` (Python/FastAPI) **không** kết nối trực tiếp PostgreSQL; mọi dữ liệu đầu vào phải đi qua Backend kiểm tra quyền và chuẩn hóa.
+- FastAPI đã triển khai hai luồng LLM: `POST /api/v1/triage` và `POST /analyze` (endpoint phân tích thực tế trong `app/main.py`, không phải `/api/v1/analyze`). Backend công khai tương ứng `/api/ai/triage` và `/api/ai/analyze`. Giữ tài liệu đúng route đang chạy, không tự đổi API để khớp tên dự kiến.
+- In phiếu `POST /api/ai/care-guide` tổng hợp xác định từ phiếu khám ngay tại Backend, không gọi LLM/API key hoặc phụ thuộc FastAPI. FastAPI vẫn có `/api/v1/care-guide` tổng hợp xác định theo đặc tả, không phải luồng gọi LLM thứ ba.
 - Output từ AI phải có cấu trúc rõ ràng, đánh dấu là nội dung tham khảo hỗ trợ bác sĩ, không khẳng định thay chẩn đoán y khoa.
 - Không commit `.env`, không hard-code API key hoặc password, không log token/mật khẩu ra console.
 

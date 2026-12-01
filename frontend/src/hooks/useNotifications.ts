@@ -4,8 +4,7 @@ import {authService} from '../services/authService';
 import {notificationService} from '../services/notificationService';
 import type {Notification} from '../services/notificationService';
 import {useNotificationPosition} from './useNotificationPosition';
-import {getActorWorkspace,isInternalStaffRole} from '../utils/managementConfig';
-import {dashboardNotificationLink} from '../utils/notificationTarget';
+import {mergeReadNotificationIds} from '../utils/notificationReadState';
 
 function readIds(key:string):string[]{
   try{const value:unknown=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(value)?value.filter((id):id is string=>typeof id==='string').slice(-1000):[];}catch{return [];}
@@ -56,14 +55,21 @@ export function useNotifications(placement:'header'|'sidebar'='header'){
     document.addEventListener('pointerdown',outside);document.addEventListener('keydown',escape);
     return()=>{window.clearInterval(timer);document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape);};
   },[open,setOpen]);
-  const markRead=(ids:string[])=>{
-    const merged=Array.from(new Set([...readIds(key),...readSet,...ids])).slice(-1000);
-    setRead({key,ids:merged});try{localStorage.setItem(key,JSON.stringify(merged));}catch{/* Bộ nhớ không khả dụng: vẫn giữ trạng thái trong phiên hiện tại. */}
-  };
-  const markAsRead=(id:string)=>markRead([id]);
-  const markAllAsRead=()=>markRead(notifications.map(item=>item.id));
-  const selectNotification=(item:Notification)=>{markAsRead(item.id);setOpen(false);navigate(dashboardNotificationLink(item.link,isInternalStaffRole(role)?getActorWorkspace(role)?.path:undefined),{state:{highlightAt:Date.now()}});};
-  const toggleOpen=()=>{if(!open){setNow(Date.now());refreshRef.current();}setOpen(!open);};
-  return {loggedIn:!!accountId,notifications,unreadCount:notifications.filter(item=>!readSet.has(item.id)).length,isRead:(id:string)=>readSet.has(id),
-    markAllAsRead,selectNotification,open,toggleOpen,now,loading,error,containerRef,buttonRef,panelRef,panelPosition};
+  const markRead=useCallback((ids:string[])=>{
+    if(!accountId||!ids.length)return;
+    const merged=mergeReadNotificationIds(readIds(key),read.key===key?read.ids:[],ids);
+    setRead({key,ids:merged});
+    try{localStorage.setItem(key,JSON.stringify(merged));}catch{/* Giữ trạng thái trong phiên khi storage không khả dụng. */}
+  },[accountId,key,read,setRead]);
+  const unseenSignature=JSON.stringify(notifications.filter(item=>!readSet.has(item.id)).map(item=>item.id));
+  useEffect(()=>{
+    const ids=JSON.parse(unseenSignature) as string[];
+    if(!open||!ids.length)return;
+    let active=true;queueMicrotask(()=>{if(active)markRead(ids);});
+    return()=>{active=false;};
+  },[open,unseenSignature,markRead]);
+  const selectNotification=(item:Notification)=>{setOpen(false);navigate(item.link);};
+  const toggleOpen=()=>{if(!open){markRead(notifications.map(item=>item.id));setNow(Date.now());refreshRef.current();}setOpen(!open);};
+  return {loggedIn:!!accountId,notifications,unreadCount:open?0:notifications.filter(item=>!readSet.has(item.id)).length,isRead:(id:string)=>open||readSet.has(id),
+    selectNotification,open,toggleOpen,now,loading,error,containerRef,buttonRef,panelRef,panelPosition};
 }

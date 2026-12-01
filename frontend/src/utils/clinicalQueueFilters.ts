@@ -11,7 +11,7 @@ export function clinicalStatusOptions(role:ClinicalRoleMode) {
     : [{value:'all',label:'Tất cả'},{value:'waiting',label:'Chờ đo sinh hiệu'},{value:'inProgress',label:'Đang khám'},{value:'completed',label:'Hoàn thành'}] as const;
 }
 
-export function matchesClinicalStatus(item:ClinicalQueueItem,status:ClinicalStatusFilter,role:ClinicalRoleMode) {
+function matchesClinicalStatus(item:ClinicalQueueItem,status:ClinicalStatusFilter,role:ClinicalRoleMode) {
   const completed=item.TrangThaiLich==='Hoàn thành';
   if(item.TrangThaiLich==='Đã hủy')return false;
   if(status==='all')return true;
