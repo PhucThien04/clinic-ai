@@ -1,5 +1,6 @@
 import API from './api';
 export interface ManagedAppointment {
+  ThoiDiemDat?:string|null;
   IdChiTietLD:string; IdLichDat:string; IdHoSoBenhNhan:string; TenBenhNhan:string|null; LoaiThongTin:number;
   MoiQuanHe:string|null; SoDienThoai:string|null; TenNguoiDat:string; NgayLamViec:string; GioBatDau:string; GioKetThuc:string;
   TenBacSi:string; TenPhongKham:string; LiDoKham:string|null; GhiChu:string|null; TrangThai:string;

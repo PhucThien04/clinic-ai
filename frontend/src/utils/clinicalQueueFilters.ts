@@ -2,7 +2,7 @@ import type {ClinicalQueueItem} from '../services/examinationService';
 import {normalizeClinicalSearch} from './clinicalExamUtils';
 
 export type ClinicalRoleMode='nurse'|'doctor';
-export type ClinicalDateMode='today'|'custom'|'all';
+export type ClinicalDateMode='today'|'custom'|'history';
 export type ClinicalStatusFilter='all'|'waiting'|'inProgress'|'ready'|'completed';
 
 export function clinicalStatusOptions(role:ClinicalRoleMode) {
@@ -22,13 +22,15 @@ export function matchesClinicalStatus(item:ClinicalQueueItem,status:ClinicalStat
   return item.TrangThaiLich==='Đang khám'||item.DaDoSinhHieu;
 }
 
-export function clinicalQueueView(queue:ClinicalQueueItem[],role:ClinicalRoleMode,onlyMine:boolean,search:string,status:ClinicalStatusFilter) {
+export function clinicalQueueView(queue:ClinicalQueueItem[],role:ClinicalRoleMode,dateMode:ClinicalDateMode,search:string,status:ClinicalStatusFilter) {
   const active=queue.filter(item=>item.TrangThaiLich!=='Đã hủy');
-  const scoped=active.filter(item=>!onlyMine||item.LaCaCuaToi);
+  const scoped=active.filter(item=>(role!=='doctor'||item.LaCaCuaToi)&&(dateMode!=='history'||item.TrangThaiLich==='Hoàn thành'));
   const keyword=normalizeClinicalSearch(search);
   const searched=scoped.filter(item=>normalizeClinicalSearch(`${item.TenBenhNhan||''} ${item.IdHoSoBenhNhan}`).includes(keyword));
   const counts=Object.fromEntries(clinicalStatusOptions(role).map(option=>[option.value,searched.filter(item=>matchesClinicalStatus(item,option.value,role)).length])) as Record<ClinicalStatusFilter,number>;
   const priority=(item:ClinicalQueueItem)=>item.TrangThaiLich==='Hoàn thành'?2:role==='doctor'?(item.DaDoSinhHieu?0:1):(!item.DaDoSinhHieu?0:1);
-  const items=searched.filter(item=>matchesClinicalStatus(item,status,role)).sort((a,b)=>priority(a)-priority(b)||`${a.NgayLamViec} ${a.GioBatDau}`.localeCompare(`${b.NgayLamViec} ${b.GioBatDau}`)||a.IdChiTietLD.localeCompare(b.IdChiTietLD));
-  return {items,counts,total:scoped.length,scopeCounts:{mine:active.filter(item=>item.LaCaCuaToi).length,clinic:active.length}};
+  const items=searched.filter(item=>matchesClinicalStatus(item,status,role)).sort((a,b)=>dateMode==='history'
+    ? `${b.NgayLamViec} ${b.GioBatDau}`.localeCompare(`${a.NgayLamViec} ${a.GioBatDau}`)||b.IdChiTietLD.localeCompare(a.IdChiTietLD)
+    : priority(a)-priority(b)||`${a.NgayLamViec} ${a.GioBatDau}`.localeCompare(`${b.NgayLamViec} ${b.GioBatDau}`)||a.IdChiTietLD.localeCompare(b.IdChiTietLD));
+  return {items,counts};
 }

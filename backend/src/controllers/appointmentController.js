@@ -1,6 +1,8 @@
 const pool = require('../config/db');
 const { generateId } = require('../utils/idGenerator');
 const management = require('../utils/managementUtils');
+// to_jsonb cho phép đọc cột tùy chọn của dump khác mà không chạy DDL.
+const bookingTimestamp="COALESCE(NULLIF(to_jsonb(d)->>'thoidiemdat','')::timestamp,d.ThoiDiemCapNhat,NULLIF(to_jsonb(c)->>'thoidiemcapnhat','')::timestamp)";
 
 const editableStates = ['Đã đặt', 'Chờ duyệt'];
 const sixHours = 6 * 60 * 60 * 1000;
@@ -13,13 +15,14 @@ exports.getManagedAppointments = management.handle(async (req,res) => {
     CASE WHEN h.LoaiThongTin=0 THEN tk.HoTen ELSE nt.HoTen END AS "TenBenhNhan", h.LoaiThongTin AS "LoaiThongTin", nt.MoiQuanHe AS "MoiQuanHe",
     CASE WHEN h.LoaiThongTin=0 THEN tk.SoDienThoai ELSE nt.SoDienThoai END AS "SoDienThoai", booker.HoTen AS "TenNguoiDat",
     TO_CHAR(l.NgayLamViec,'YYYY-MM-DD') AS "NgayLamViec", l.GioBatDau AS "GioBatDau", l.GioKetThuc AS "GioKetThuc",
-    bs.HoTen AS "TenBacSi", pk.TenPhongKham AS "TenPhongKham", c.LiDoKham AS "LiDoKham", c.GhiChu AS "GhiChu", d.TrangThai AS "TrangThai"
+    bs.HoTen AS "TenBacSi", pk.TenPhongKham AS "TenPhongKham", c.LiDoKham AS "LiDoKham", c.GhiChu AS "GhiChu", d.TrangThai AS "TrangThai",
+    TO_CHAR(${bookingTimestamp},'YYYY-MM-DD"T"HH24:MI:SS.US') AS "ThoiDiemDat"
     FROM CHITIETLICHDAT c JOIN LICHDAT d ON d.IdLichDat=c.IdLichDat JOIN HOSOBENHNHAN h ON h.IdHoSoBenhNhan=c.IdHoSoBenhNhan
     JOIN TAIKHOAN tk ON tk.IdTaiKhoan=h.IdTaiKhoan JOIN TAIKHOAN booker ON booker.IdTaiKhoan=d.IdTaiKhoan
     JOIN LICHLAMVIEC l ON l.IdLichLamViec=c.IdLichLamViec JOIN TAIKHOAN bs ON bs.IdTaiKhoan=l.IdBacSi
     JOIN PHONGKHAM pk ON pk.IdPhongKham=l.IdPhongKham LEFT JOIN THONGTINNGUOITHAN nt ON nt.IdHoSoBenhNhan=h.IdHoSoBenhNhan
     WHERE ($1::date IS NULL OR l.NgayLamViec=$1::date) AND ($2::text IS NULL OR d.TrangThai=$2)
-    ORDER BY CASE WHEN d.TrangThai='Đã đặt' THEN 0 ELSE 1 END,l.NgayLamViec,l.GioBatDau,c.IdChiTietLD`,[day,status]);
+    ORDER BY CASE WHEN d.TrangThai='Đã đặt' THEN 0 ELSE 1 END,${bookingTimestamp} DESC NULLS LAST,c.IdChiTietLD DESC`,[day,status]);
   res.json(result.rows);
 });
 exports.updateAppointmentStatus = management.handle(async (req,res) => {

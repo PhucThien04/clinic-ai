@@ -41,25 +41,30 @@ exports.getClinicalQueue = async ({ date, all, idBacSi }) => {
     LEFT JOIN THONGTINNGUOITHAN nt ON nt.IdHoSoBenhNhan = h.IdHoSoBenhNhan
     WHERE d.TrangThai IN ('Đã xác nhận', 'Đang khám', 'Hoàn thành')
       AND ($2::boolean OR l.NgayLamViec = COALESCE($1::date, (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Ho_Chi_Minh')::date))
+      AND ($3::char(13) IS NULL OR l.IdBacSi=$3)
     ORDER BY "LaCaCuaToi" DESC, l.NgayLamViec, l.GioBatDau, c.IdChiTietLD`, [date || null, all, idBacSi || null]);
   return result.rows;
 };
 
-exports.getPatientExamInfo = async (id, db = pool) => {
+exports.getPatientExamInfo = async (id, db = pool, doctorId = null) => {
   // Một lượt khám dùng một hồ sơ riêng; LATERAL giúp dữ liệu cũ có nhiều liên kết vẫn trả một bản ghi.
   const result = await db.query(`SELECT ${selectProfile('h')}, ${identityFields},
+    CASE WHEN (${vitalFields.map(field=>`h.${field} IS NOT NULL`).join(' OR ')}) THEN nurse.HoTen ELSE NULL END AS "TenYTaGhiNhan",
+    CASE WHEN nurse.IdTaiKhoan IS NOT NULL AND (${vitalFields.map(field=>`h.${field} IS NOT NULL`).join(' OR ')})
+      THEN TO_CHAR(h.ThoiDiemCapNhat,'YYYY-MM-DD"T"HH24:MI:SS') ELSE NULL END AS "ThoiDiemDoSinhHieu",
     visit.IdChiTietLD AS "IdChiTietLD", visit.LiDoKham AS "LiDoKham",
     TO_CHAR(visit.NgayLamViec, 'YYYY-MM-DD') AS "NgayLamViec", visit.GioBatDau AS "GioBatDau",
     visit."TenBacSi" AS "TenBacSi", visit.TrangThai AS "TrangThaiLich", visit."TenPhongKham" AS "TenPhongKham"
     FROM HOSOBENHNHAN h JOIN TAIKHOAN tk ON tk.IdTaiKhoan = h.IdTaiKhoan
     LEFT JOIN THONGTINNGUOITHAN nt ON nt.IdHoSoBenhNhan = h.IdHoSoBenhNhan
+    LEFT JOIN TAIKHOAN nurse ON nurse.IdTaiKhoan::text=COALESCE(to_jsonb(h)->>'nguoicapnhat',to_jsonb(h)->>'NguoiCapNhat') AND nurse.VaiTro='Y tá'
     LEFT JOIN LATERAL (
-      SELECT c.IdChiTietLD, c.LiDoKham, l.NgayLamViec, l.GioBatDau, bs.HoTen AS "TenBacSi",
+      SELECT c.IdChiTietLD, c.LiDoKham, l.IdBacSi, l.NgayLamViec, l.GioBatDau, bs.HoTen AS "TenBacSi",
         d.TrangThai, pk.TenPhongKham AS "TenPhongKham" FROM CHITIETLICHDAT c JOIN LICHDAT d ON d.IdLichDat = c.IdLichDat
       JOIN LICHLAMVIEC l ON l.IdLichLamViec = c.IdLichLamViec
       JOIN TAIKHOAN bs ON bs.IdTaiKhoan = l.IdBacSi JOIN PHONGKHAM pk ON pk.IdPhongKham = l.IdPhongKham
       WHERE c.IdHoSoBenhNhan = h.IdHoSoBenhNhan ORDER BY l.NgayLamViec DESC, l.GioBatDau DESC, c.IdChiTietLD LIMIT 1
-    ) visit ON TRUE WHERE h.IdHoSoBenhNhan = $1`, [id]);
+    ) visit ON TRUE WHERE h.IdHoSoBenhNhan = $1 AND ($2::char(13) IS NULL OR visit.IdBacSi=$2)`, [id,doctorId]);
   if (!result.rows.length) return null;
   const [history, past] = await Promise.all([
     db.query(`${samePerson} SELECT ts.IdTienSuBenh AS "IdTienSuBenh", ts.IdHoSoBenhNhan AS "IdHoSoBenhNhan",
@@ -83,17 +88,19 @@ exports.getPatientExamInfo = async (id, db = pool) => {
   return { ...result.rows[0], tienSuBenh: history.rows, lichSuKhamTruoc: past.rows };
 };
 
-exports.saveExam = async (id, fields, diagnosis) => {
+exports.saveExam = async (id, fields, diagnosis, doctorId = null) => {
   let client;
   try {
     client = await pool.connect();
     await client.query('BEGIN');
-    const visit = await client.query(`SELECT d.IdLichDat AS "IdLichDat", d.TrangThai AS "TrangThaiLich"
+    const visit = await client.query(`SELECT d.IdLichDat AS "IdLichDat", d.TrangThai AS "TrangThaiLich",l.IdBacSi AS "IdBacSi"
       FROM CHITIETLICHDAT c JOIN LICHDAT d ON d.IdLichDat = c.IdLichDat
       JOIN HOSOBENHNHAN h ON h.IdHoSoBenhNhan = c.IdHoSoBenhNhan
-      WHERE h.IdHoSoBenhNhan = $1 FOR UPDATE OF c, d, h`, [id]);
+      JOIN LICHLAMVIEC l ON l.IdLichLamViec=c.IdLichLamViec
+      WHERE h.IdHoSoBenhNhan = $1 FOR UPDATE OF c, d, h, l`, [id]);
     if (!visit.rows.length) throw Object.assign(new Error('Không tìm thấy hồ sơ có lịch khám.'), { status: 404 });
     if (visit.rows.length !== 1) throw Object.assign(new Error('Hồ sơ liên kết nhiều lượt khám, cần kiểm tra trước khi cập nhật.'), { status: 409 });
+    if(doctorId&&visit.rows[0].IdBacSi?.trim()!==doctorId.trim())throw Object.assign(new Error('Bạn chỉ được khám các lượt được phân công cho mình.'),{status:403});
     const state = visit.rows[0].TrangThaiLich;
     if (!diagnosis && !['Đã xác nhận', 'Đang khám'].includes(state)) {
       throw Object.assign(new Error(state === 'Đã đặt' ? 'Lịch hẹn chưa được nhân viên xác nhận.' : 'Lượt khám không ở trạng thái cho phép đo sinh hiệu.'), { status: 409 });

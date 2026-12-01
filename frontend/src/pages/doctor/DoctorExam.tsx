@@ -40,6 +40,7 @@ export default function DoctorExam() {
             </section>
             <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
               <h2 className="mb-4 font-bold text-slate-900">Sinh hiệu & triệu chứng từ Y tá</h2>
+              <p className="mb-4 text-sm text-slate-600"><strong>Y tá ghi nhận: </strong>{record.TenYTaGhiNhan||'Chưa ghi nhận'}{record.TenYTaGhiNhan&&record.ThoiDiemDoSinhHieu&&` · ${formatDate(record.ThoiDiemDoSinhHieu)} ${record.ThoiDiemDoSinhHieu.slice(11,16)}`}</p>
               <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {vitalInputs.map(field => <div key={field.name} className="rounded-lg bg-slate-50 p-3">
                   <dt className="text-xs text-slate-500">{field.label}</dt><dd className="mt-1 font-semibold text-slate-900">{record[field.name] ?? 'Chưa đo'}</dd>
@@ -73,8 +74,6 @@ export default function DoctorExam() {
                   <textarea required maxLength={255} rows={4} value={exam.diagnosisData.KetLuan}
                     onChange={event => exam.setDiagnosisData({ ...exam.diagnosisData, KetLuan: event.target.value })}
                     className="mt-1 w-full rounded-lg border border-slate-200 p-3 focus:border-sky-600" /></label>
-                <p className={`text-xs ${exam.diagnosisData.ChuanDoan.length>255?'text-red-700':'text-slate-500'}`}>Chẩn đoán: {exam.diagnosisData.ChuanDoan.length}/255 ký tự.</p>
-                <p className={`text-xs ${exam.diagnosisData.KetLuan.length>255?'text-red-700':'text-slate-500'}`}>Kết luận: {exam.diagnosisData.KetLuan.length}/255 ký tự.</p>
                 {(exam.diagnosisData.ChuanDoan.length>255||exam.diagnosisData.KetLuan.length>255)&&<p role="alert" className="text-sm text-red-700">Nội dung vượt giới hạn 255 ký tự. Vui lòng rút gọn trước khi lưu; không có dữ liệu nào bị cắt tự động.</p>}
                 <div className="flex justify-end"><button disabled={exam.diagnosisData.KetLuan.length>255||exam.diagnosisData.ChuanDoan.length>255} className="rounded-lg bg-teal-600 px-5 py-2.5 font-semibold text-white hover:bg-teal-700 disabled:opacity-50">{exam.saving ? 'Đang lưu...' : 'Lưu & hoàn thành lượt khám'}</button></div>
               </fieldset>

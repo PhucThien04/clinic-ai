@@ -48,6 +48,8 @@ interface PastExamItem extends VitalHistoryPoint {
 }
 
 export interface PatientExamDetail {
+  TenYTaGhiNhan: string|null;
+  ThoiDiemDoSinhHieu: string|null;
   IdHoSoBenhNhan: string;
   LoaiThongTin: number;
   TenBenhNhan: string | null;
