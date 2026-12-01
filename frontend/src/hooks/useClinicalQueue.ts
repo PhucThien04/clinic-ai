@@ -52,6 +52,6 @@ export function useClinicalQueue(doctorView = false) {
     let active=true;queueMicrotask(()=>{if(active){resolvedNotification.current=notification.navigationKey;setDate(row.NgayLamViec);setDateModeState('custom');}});
     return()=>{active=false;};
   },[queue,dateMode,notification.targetId,notification.params.profileId,notification.navigationKey]);
-  return { queue, filteredQueue, date:effectiveDate, setDate, dateMode,setDateMode,roleMode,statusOptions:clinicalStatusOptions(roleMode),counts:view.counts,onlyMine:roleMode==='doctor',
+  return { queue, filteredQueue, date:effectiveDate, setDate, dateMode,setDateMode,roleMode,statusOptions:clinicalStatusOptions(roleMode),counts:view.counts,
     notification,statusFilter, setStatusFilter, search, setSearch, loadingQueue, queueError, refreshQueue };
 }

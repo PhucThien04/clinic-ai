@@ -11,8 +11,8 @@ export function staffAppointmentView(rows:ManagedAppointment[],date:string,searc
   return {items,counts};
 }
 
-export function staffScheduleView(rows:WorkSchedule[],date:string,search:string,doctorIds:string[]) {
+export function staffScheduleView(rows:WorkSchedule[],date:string,search:string,doctorId:string) {
   const keyword=normalizeClinicalSearch(search);
-  return rows.filter(row=>row.NgayLamViec===date&&(!doctorIds.length||doctorIds.includes(row.IdBacSi))&&normalizeClinicalSearch(`${row.TenBacSi} ${row.IdLichLamViec} ${row.GhiChu||''}`).includes(keyword))
+  return rows.filter(row=>row.NgayLamViec===date&&(!doctorId||doctorId===row.IdBacSi)&&normalizeClinicalSearch(`${row.TenBacSi} ${row.IdLichLamViec} ${row.GhiChu||''}`).includes(keyword))
     .sort((a,b)=>a.GioBatDau.localeCompare(b.GioBatDau)||a.TenBacSi.localeCompare(b.TenBacSi));
 }

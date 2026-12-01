@@ -4,11 +4,11 @@ const pool = require('../config/db');
 const examination = require('./examinationService');
 const {fail} = require('../utils/managementUtils');
 
-async function callAssistant(path, payload) {
+async function callTriage(payload) {
   const configured = Number(process.env.AI_SERVICE_TIMEOUT_MS || 25000);
   const timeout = configured > 0 && configured <= 120000 ? configured : 25000;
   try {
-    const response = await fetch(`${(process.env.AI_SERVICE_URL || 'http://localhost:8000').replace(/\/$/, '')}/api/v1/${path}`, {
+    const response = await fetch(`${(process.env.AI_SERVICE_URL || 'http://localhost:8000').replace(/\/$/, '')}/api/v1/triage`, {
       method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload),
       signal: AbortSignal.timeout(timeout), redirect: 'error',
     });
@@ -17,15 +17,13 @@ async function callAssistant(path, payload) {
     try { for (;;) { const {done, value} = await reader.read(); if (done) break; size += value.length; if (size > 100000) { await reader.cancel(); throw new Error('limit'); } chunks.push(value); } }
     finally { reader.releaseLock(); }
     const data = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-    const lines = path === 'triage' ? data.preparation : data.instructions;
+    const lines = data.preparation;
     if (!Array.isArray(lines) || !lines.length || lines.length > 20 || lines.some(line => typeof line !== 'string' || !line.trim() || line.length > 2000) ||
         typeof data.warning !== 'string' || data.warning.length > 3000 || typeof data.disclaimer !== 'string' || data.disclaimer.length > 1000 || data.llmUsed !== true) throw new Error('contract');
-    if (path === 'triage' && (typeof data.summary !== 'string' || data.summary.length > 3000 || !['urgent', 'routine'].includes(data.urgency))) throw new Error('contract');
-    if(path==='triage'){
-      if(data.metadata&&(data.metadata.llmUsed!==data.llmUsed||(data.metadata.model!==null&&(typeof data.metadata.model!=='string'||data.metadata.model.length>200))||
+    if (typeof data.summary !== 'string' || data.summary.length > 3000 || !['urgent', 'routine'].includes(data.urgency)) throw new Error('contract');
+    if(data.metadata&&(data.metadata.llmUsed!==data.llmUsed||(data.metadata.model!==null&&(typeof data.metadata.model!=='string'||data.metadata.model.length>200))||
         (data.metadata.fallbackReason!==null&&(typeof data.metadata.fallbackReason!=='string'||data.metadata.fallbackReason.length>100))))throw new Error('metadata');
-      data.metadata=data.metadata||{llmUsed:data.llmUsed,model:null,fallbackReason:data.llmUsed?null:'unknown'};
-    }
+    data.metadata=data.metadata||{llmUsed:true,model:null,fallbackReason:null};
     return data;
   } catch(error) { forwardAIError(error); }
 }
@@ -34,7 +32,7 @@ exports.triage = async symptoms => {
   if (typeof symptoms !== 'string' || symptoms.trim().length < 5 || symptoms.length > 1500) fail(400, 'Vui lòng mô tả triệu chứng từ 5 đến 1.500 ký tự.');
   const services = (await pool.query(`SELECT IdDichVu AS "IdDichVu", TenDichVu AS "TenDichVu" FROM DICHVU
     WHERE TrangThai IN ('Hiển thị','Hoạt động') ORDER BY IdDichVu LIMIT 300`)).rows;
-  const result = await callAssistant('triage', {symptoms: symptoms.trim(), services});
+  const result = await callTriage({symptoms: symptoms.trim(), services});
   if (result.service) {
     const found = services.find(service => service.IdDichVu === result.service.IdDichVu);
     if (!found || found.TenDichVu !== result.service.TenDichVu) fail(502, 'Trợ lý trả dịch vụ không hợp lệ.');
