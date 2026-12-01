@@ -1,3 +1,4 @@
+import {hasRecordedVitals,nurseRecorderName} from '../../utils/vitalRecorder';
 import type {PatientProfile} from '../../hooks/usePatientHistory';
 import {VitalSignsChart} from '../../components/clinical/VitalSignsChart';
 import {ExamPrintSheet} from '../../components/clinical/ExamPrintSheet';
@@ -386,6 +387,7 @@ export default function PatientMedicalHistory(): React.JSX.Element {
                         </div>
                       </div>
 
+                      {hasRecordedVitals(record)&&<p className="px-4 pt-3 text-sm text-teal-700"><strong>Y tá ghi nhận sinh hiệu: </strong>{nurseRecorderName(record)}</p>}
                       <div className="p-4 grid grid-cols-[1fr_1fr] gap-5">
                         <div>
                           <div className="mb-4">

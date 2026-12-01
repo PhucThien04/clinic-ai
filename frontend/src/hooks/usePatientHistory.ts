@@ -2,7 +2,7 @@ import {getApiErrorMessage} from '../utils/apiErrors';
 import {useSearchParams,useLocation} from 'react-router-dom';
 import {useNotificationHighlight} from './useNotificationHighlight';
 import {resolveProfileId} from '../utils/profileSelection';
-import type {VitalHistoryPoint} from '../utils/vitalChartUtils';
+import type {MedicalHistoryRecord} from '../services/patientService';
 import { useState, useEffect, useCallback, useRef } from "react";
 import { authService } from "../services/authService";
 import { patientService } from "../services/patientService";
@@ -32,23 +32,6 @@ export interface ChronicDiseaseRecord {
   TenNguoiGhiNhan?: string;
 }
 
-interface MedicalHistoryRecord extends VitalHistoryPoint {
-  IdHoSoBenhNhan: string;
-  IdLichDat: string;
-  IdChiTietLD: string;
-  NgayKham: string;
-  GioBatDau?: string;
-  TenBacSi: string;
-  TenPhongKham?: string;
-  LiDoKham?: string;
-  TrangThaiLich?: string;
-  TrieuChung?: string;
-  ChuanDoan?: string;
-  KetLuan?: string;
-  NhietDo?: number|string|null;
-  NhipTho?: number|string|null;
-  HuyetAp?: string;
-}
 
 export function usePatientHistory() {
   const location=useLocation();

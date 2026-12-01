@@ -1,3 +1,4 @@
+import {nurseRecorderName} from '../../utils/vitalRecorder';
 import {ClinicalAIPanel} from '../../components/clinical/ClinicalAIPanel';
 import {VitalSignsChart} from '../../components/clinical/VitalSignsChart';
 import {ExamPrintSheet} from '../../components/clinical/ExamPrintSheet';
@@ -7,7 +8,7 @@ import { ClinicalQueuePanel } from '../../components/clinical/ClinicalQueuePanel
 import { PatientExamSummary } from '../../components/clinical/PatientExamSummary';
 import { useDoctorExam } from '../../hooks/useDoctorExam';
 import { vitalInputs } from '../../utils/clinicalExamUtils';
-import { formatDate } from '../../utils/dateUtils';
+import { formatDate,formatClinicRecordTime } from '../../utils/dateUtils';
 
 export default function DoctorExam() {
   const exam = useDoctorExam();
@@ -40,7 +41,7 @@ export default function DoctorExam() {
             </section>
             <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
               <h2 className="mb-4 font-bold text-slate-900">Sinh hiệu & triệu chứng từ Y tá</h2>
-              <p className="mb-4 text-sm text-slate-600"><strong>Y tá ghi nhận: </strong>{record.TenYTaGhiNhan||'Chưa ghi nhận'}{record.TenYTaGhiNhan&&record.ThoiDiemDoSinhHieu&&` · ${formatDate(record.ThoiDiemDoSinhHieu)} ${record.ThoiDiemDoSinhHieu.slice(11,16)}`}</p>
+              <p className="mb-4 text-sm text-slate-600"><strong>Y tá ghi nhận: </strong>{nurseRecorderName(record)}{record.TenYTaGhiNhan&&formatClinicRecordTime(record.ThoiDiemCapNhat)&&` · Cập nhật: ${formatClinicRecordTime(record.ThoiDiemCapNhat)}`}</p>
               <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {vitalInputs.map(field => <div key={field.name} className="rounded-lg bg-slate-50 p-3">
                   <dt className="text-xs text-slate-500">{field.label}</dt><dd className="mt-1 font-semibold text-slate-900">{record[field.name] ?? 'Chưa đo'}</dd>
@@ -56,6 +57,7 @@ export default function DoctorExam() {
               {!record.lichSuKhamTruoc.length && <p className="mt-3 text-sm text-slate-500">Chưa có lượt khám trước đã ghi chẩn đoán/kết luận.</p>}
               <div className="mt-3 space-y-3">{record.lichSuKhamTruoc.map(item => <article key={item.IdChiTietLD} className="rounded-lg border border-slate-200 p-4 text-sm">
                 <h3 className="font-semibold text-sky-700">{formatDate(item.NgayLamViec)} · {item.GioBatDau.slice(0, 5)} · BS. {item.TenBacSi}</h3>
+                {item.TenYTaGhiNhan&&<p className="mt-1 text-xs text-teal-700">Y tá ghi nhận sinh hiệu: {item.TenYTaGhiNhan}</p>}
                 <p className="mt-2 text-slate-700"><strong>Lý do khám: </strong>{item.LiDoKham || 'Chưa ghi nhận'}</p>
                 <p className="mt-1 whitespace-pre-wrap text-slate-700"><strong>Triệu chứng: </strong>{item.TrieuChung || 'Chưa ghi nhận'}</p>
                 <p className="mt-1 whitespace-pre-wrap text-slate-700"><strong>Chẩn đoán: </strong>{stripOdontogramMarker(item.ChuanDoan) || 'Chưa ghi nhận'}</p>

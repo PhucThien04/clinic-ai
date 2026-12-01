@@ -1,4 +1,5 @@
 const pool = require('../config/db');
+const {vitalFields,nurseRecorderColumns}=require('../utils/examinationMetadata');
 
 const profileFields = ['IdHoSoBenhNhan', 'LoaiThongTin', 'NhietDo', 'HuyetApTamThu',
   'HuyetApTamTruong', 'NhipTim', 'NhipTho', 'CanNang', 'ChieuCao', 'TrieuChung',
@@ -6,8 +7,7 @@ const profileFields = ['IdHoSoBenhNhan', 'LoaiThongTin', 'NhietDo', 'HuyetApTamT
 // Danh sách cột cố định do server định nghĩa, không nhận tên cột từ request.
 const selectProfile = alias => profileFields.map(field => field === 'ThoiDiemKhoiPhat'
   ? `TO_CHAR(${alias}.${field}, 'YYYY-MM-DD"T"HH24:MI') AS "${field}"`
-  : `${alias}.${field} AS "${field}"`).join(', ');
-const vitalFields = ['NhietDo', 'HuyetApTamThu', 'HuyetApTamTruong', 'NhipTim', 'NhipTho', 'CanNang', 'ChieuCao'];
+  : field === 'ThoiDiemCapNhat' ? `TO_CHAR(${alias}.${field}, 'YYYY-MM-DD"T"HH24:MI:SS') AS "${field}"` : `${alias}.${field} AS "${field}"`).join(', ');
 const identityFields = `CASE WHEN h.LoaiThongTin = 0 THEN tk.HoTen ELSE nt.HoTen END AS "TenBenhNhan",
   nt.MoiQuanHe AS "MoiQuanHe",
   CASE WHEN h.LoaiThongTin = 0 THEN tk.SoDienThoai ELSE nt.SoDienThoai END AS "SoDienThoai",
@@ -49,15 +49,13 @@ exports.getClinicalQueue = async ({ date, all, idBacSi }) => {
 exports.getPatientExamInfo = async (id, db = pool, doctorId = null) => {
   // Một lượt khám dùng một hồ sơ riêng; LATERAL giúp dữ liệu cũ có nhiều liên kết vẫn trả một bản ghi.
   const result = await db.query(`SELECT ${selectProfile('h')}, ${identityFields},
-    CASE WHEN (${vitalFields.map(field=>`h.${field} IS NOT NULL`).join(' OR ')}) THEN nurse.HoTen ELSE NULL END AS "TenYTaGhiNhan",
-    CASE WHEN nurse.IdTaiKhoan IS NOT NULL AND (${vitalFields.map(field=>`h.${field} IS NOT NULL`).join(' OR ')})
-      THEN TO_CHAR(h.ThoiDiemCapNhat,'YYYY-MM-DD"T"HH24:MI:SS') ELSE NULL END AS "ThoiDiemDoSinhHieu",
+    ${nurseRecorderColumns},
     visit.IdChiTietLD AS "IdChiTietLD", visit.LiDoKham AS "LiDoKham",
     TO_CHAR(visit.NgayLamViec, 'YYYY-MM-DD') AS "NgayLamViec", visit.GioBatDau AS "GioBatDau",
     visit."TenBacSi" AS "TenBacSi", visit.TrangThai AS "TrangThaiLich", visit."TenPhongKham" AS "TenPhongKham"
     FROM HOSOBENHNHAN h JOIN TAIKHOAN tk ON tk.IdTaiKhoan = h.IdTaiKhoan
     LEFT JOIN THONGTINNGUOITHAN nt ON nt.IdHoSoBenhNhan = h.IdHoSoBenhNhan
-    LEFT JOIN TAIKHOAN nurse ON nurse.IdTaiKhoan::text=COALESCE(to_jsonb(h)->>'nguoicapnhat',to_jsonb(h)->>'NguoiCapNhat') AND nurse.VaiTro='Y tá'
+    LEFT JOIN TAIKHOAN yt ON yt.IdTaiKhoan=h.NguoiDoSinhHieu
     LEFT JOIN LATERAL (
       SELECT c.IdChiTietLD, c.LiDoKham, l.IdBacSi, l.NgayLamViec, l.GioBatDau, bs.HoTen AS "TenBacSi",
         d.TrangThai, pk.TenPhongKham AS "TenPhongKham" FROM CHITIETLICHDAT c JOIN LICHDAT d ON d.IdLichDat = c.IdLichDat
@@ -74,13 +72,14 @@ exports.getPatientExamInfo = async (id, db = pool, doctorId = null) => {
       LEFT JOIN TAIKHOAN tk ON tk.IdTaiKhoan = ts.NguoiGhiNhan
       ORDER BY ts.ThoiDiemMac DESC NULLS LAST, ts.IdTienSuBenh`, [id]),
     db.query(`${samePerson} SELECT c.IdChiTietLD AS "IdChiTietLD", h.IdHoSoBenhNhan AS "IdHoSoBenhNhan",
-      TO_CHAR(l.NgayLamViec, 'YYYY-MM-DD') AS "NgayLamViec", l.GioBatDau AS "GioBatDau", bs.HoTen AS "TenBacSi",
+      TO_CHAR(l.NgayLamViec, 'YYYY-MM-DD') AS "NgayLamViec", l.GioBatDau AS "GioBatDau", bs.HoTen AS "TenBacSi", ${nurseRecorderColumns},
       c.LiDoKham AS "LiDoKham", h.TrieuChung AS "TrieuChung", h.ChuanDoan AS "ChuanDoan", h.KetLuan AS "KetLuan",
       ${vitalFields.map(field=>`h.${field} AS "${field}"`).join(', ')}
       FROM person p JOIN HOSOBENHNHAN h ON h.IdHoSoBenhNhan = p.IdHoSoBenhNhan
       JOIN CHITIETLICHDAT c ON c.IdHoSoBenhNhan = h.IdHoSoBenhNhan
       JOIN LICHDAT d ON d.IdLichDat = c.IdLichDat JOIN LICHLAMVIEC l ON l.IdLichLamViec = c.IdLichLamViec
       JOIN TAIKHOAN bs ON bs.IdTaiKhoan = l.IdBacSi
+      LEFT JOIN TAIKHOAN yt ON yt.IdTaiKhoan=h.NguoiDoSinhHieu
       WHERE h.IdHoSoBenhNhan <> $1 AND d.TrangThai <> 'Đã hủy'
         AND (NULLIF(BTRIM(h.ChuanDoan), '') IS NOT NULL OR NULLIF(BTRIM(h.KetLuan), '') IS NOT NULL)
       ORDER BY l.NgayLamViec DESC, l.GioBatDau DESC, c.IdChiTietLD`, [id]),
@@ -88,7 +87,7 @@ exports.getPatientExamInfo = async (id, db = pool, doctorId = null) => {
   return { ...result.rows[0], tienSuBenh: history.rows, lichSuKhamTruoc: past.rows };
 };
 
-exports.saveExam = async (id, fields, diagnosis, doctorId = null) => {
+exports.saveExam = async (id, fields, diagnosis, doctorId = null, recorderId = null) => {
   let client;
   try {
     client = await pool.connect();
@@ -113,6 +112,10 @@ exports.saveExam = async (id, fields, diagnosis, doctorId = null) => {
     // fields đã được Controller giới hạn theo danh sách cố định.
     const setters = names.map((name, i) => `${name} = $${i + 1}`);
     setters.push("ThoiDiemCapNhat = NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh'");
+    if(!diagnosis){
+      if(typeof recorderId!=='string'||!/^TK[A-Za-z0-9]{11}$/.test(recorderId))throw Object.assign(new Error('Thiếu tài khoản ghi nhận sinh hiệu hợp lệ.'),{status:400});
+      values.push(recorderId);setters.push(`NguoiDoSinhHieu = $${values.length}`);
+    }
     values.push(id);
     const updated = await client.query(`UPDATE HOSOBENHNHAN SET ${setters.join(', ')}
       WHERE IdHoSoBenhNhan = $${values.length} RETURNING ${selectProfile('HOSOBENHNHAN')}`, values);

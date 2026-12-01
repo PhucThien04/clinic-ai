@@ -18,6 +18,12 @@ export const formatDate = (dateStr?: string) => {
 export const getClinicTimestamp = (date: string, time: string) =>
   Date.parse(`${date.split('T')[0]}T${time}+07:00`);
 
+// Backend trả thời điểm hồ sơ dưới dạng giờ Việt Nam, không chuyển lại qua UTC.
+export function formatClinicRecordTime(value?:string|null) {
+  const match=/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/.exec(value||'');
+  return match?`${formatDate(match[1])} ${match[2]}`:'';
+}
+
 const formatNotificationDateTime = (timestamp: string) => {
   const date=new Date(timestamp);
   if(!Number.isFinite(date.getTime()))return '';

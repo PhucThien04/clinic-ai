@@ -36,6 +36,7 @@ interface ChronicDiseaseItem {
 }
 
 interface PastExamItem extends VitalHistoryPoint {
+  TenYTaGhiNhan?: string|null;
   IdChiTietLD: string;
   IdHoSoBenhNhan: string;
   NgayLamViec: string;
@@ -48,8 +49,7 @@ interface PastExamItem extends VitalHistoryPoint {
 }
 
 export interface PatientExamDetail {
-  TenYTaGhiNhan: string|null;
-  ThoiDiemDoSinhHieu: string|null;
+  TenYTaGhiNhan?: string|null;
   IdHoSoBenhNhan: string;
   LoaiThongTin: number;
   TenBenhNhan: string | null;

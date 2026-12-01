@@ -70,7 +70,7 @@ exports.updateClinicalVitals = async (req, res) => {
       fields.ThoiDiemKhoiPhat = value || null;
     }
     if (!Object.values(fields).some(value => value !== null && value !== '')) reject('Vui lòng nhập dữ liệu sinh hiệu hoặc triệu chứng.');
-    const hoso = await examinationService.saveExam(id, fields, false);
+    const hoso = await examinationService.saveExam(id, fields, false,null,req.user.IdTaiKhoan);
     return res.json({ message: 'Đã lưu sinh hiệu và cập nhật lượt khám.', hoso });
   } catch (error) { return sendError(res, error); }
 };

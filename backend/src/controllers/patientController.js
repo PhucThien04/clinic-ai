@@ -1,3 +1,4 @@
+const {nurseRecorderColumns}=require('../utils/examinationMetadata');
 const pool = require('../config/db');
 const { generateId } = require('../utils/idGenerator');
 const { ensureSelfProfile } = require('../services/patientProfileService');
@@ -385,6 +386,7 @@ exports.getExamHistoriesByProfile = async (req, res) => {
         TO_CHAR(l.NgayLamViec, 'DD/MM/YYYY') AS "NgayKham",
         l.GioBatDau AS "GioBatDau",
         bs.HoTen AS "TenBacSi",
+        ${nurseRecorderColumns},
         pk.TenPhongKham AS "TenPhongKham",
         c.LiDoKham AS "LiDoKham",
         d.TrangThai AS "TrangThaiLich",
@@ -405,6 +407,7 @@ exports.getExamHistoriesByProfile = async (req, res) => {
       LEFT JOIN THONGTINNGUOITHAN nt ON h.IdHoSoBenhNhan = nt.IdHoSoBenhNhan
       JOIN LICHLAMVIEC l ON c.IdLichLamViec = l.IdLichLamViec
       JOIN TAIKHOAN bs ON l.IdBacSi = bs.IdTaiKhoan
+      LEFT JOIN TAIKHOAN yt ON yt.IdTaiKhoan=h.NguoiDoSinhHieu
       JOIN PHONGKHAM pk ON l.IdPhongKham = pk.IdPhongKham
       CROSS JOIN target tg
       WHERE h.IdTaiKhoan = tg.IdTaiKhoan
