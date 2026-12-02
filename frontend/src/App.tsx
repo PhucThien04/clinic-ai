@@ -1,3 +1,4 @@
+const DoctorSchedules=lazy(()=>import('./pages/doctor/DoctorSchedules'));
 const Overview=lazy(()=>import('./pages/Overview'));
 import {ToastViewport} from './components/common/ToastViewport';
 import React,{lazy,Suspense} from "react";
@@ -22,7 +23,7 @@ export default function App(): React.JSX.Element {
   return (
     <Router>
       <ToastViewport/>
-      <Suspense fallback={<p role="status" className="p-6 text-sky-600">Đang tải...</p>}><Routes>
+      <Suspense fallback={<p role="status" className="p-6 text-sky-600">Đang tải...</p>}><Routes><Route path="/doctor/schedules" element={<ClinicalAccess roles={['Bác sĩ']}><DoctorSchedules/></ClinicalAccess>}/>
         {([['doctor','Bác sĩ'],['nurse','Y tá'],['staff','Nhân viên'],['admin','Admin'],['owner','Chủ phòng khám']] as const).map(([actor,role])=><Route key={actor} path={`/${actor}/overview`} element={<ClinicalAccess roles={[role]}><Overview key={actor}/></ClinicalAccess>}/>)}
         <Route path="/doctor/history" element={<ClinicalAccess roles={['Bác sĩ']}><Suspense fallback={<p>Đang tải lịch sử...</p>}><DoctorExam key="history"/></Suspense></ClinicalAccess>}/>
         <Route path="/nurse/history" element={<ClinicalAccess roles={['Y tá']}><NurseExam key="history"/></ClinicalAccess>}/>

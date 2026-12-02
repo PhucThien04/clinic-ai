@@ -1,3 +1,4 @@
+import {ShiftRequestsPanel} from '../../components/management/ShiftRequestsPanel';
 import {PaginationControls} from '../../components/management/PaginationControls';
 import DashboardLayout from '../../components/DashboardLayout/DashboardLayout';
 import {Plus,RefreshCw,Pencil,Check,X} from 'lucide-react';
@@ -12,7 +13,8 @@ export default function StaffWorkspace(){
   return <DashboardLayout><div className="mx-auto max-w-7xl space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-bold text-slate-900">Quản lý lịch đặt & Ca làm việc</h1><p className="mt-1 text-sm text-slate-500">Xác nhận lịch trước khi tiếp nhận lâm sàng và điều phối ca bác sĩ.</p></div>
       <IconButton label="Tải lại" icon={RefreshCw} spinning={staff.loading} onClick={()=>void staff.load()} disabled={staff.loading||staff.saving}/></header>
-    <ManagementTabs value={staff.tab} onChange={staff.setTab} disabled={staff.saving} tabs={[{value:'appointments',label:'Duyệt lịch đặt khám'},{value:'schedules',label:'Quản lý ca làm việc'}]}/>
+    <ManagementTabs value={staff.tab} onChange={staff.setTab} disabled={staff.saving} tabs={[{value:'appointments',label:'Duyệt lịch đặt khám'},{value:'schedules',label:'Quản lý ca làm việc'},{value:'shift-requests',label:'Yêu cầu đổi lịch',count:staff.pendingShifts}]}/>
+    {staff.tab==='shift-requests'?<ShiftRequestsPanel rows={staff.shiftSchedules} doctors={staff.resources.doctors} onSaved={staff.load}/>:<>
     <ManagementMessages error={staff.error} loading={staff.loading}/>
     {staff.tab==='appointments'&&<div className="flex flex-wrap gap-3 rounded-xl border border-slate-200 bg-white p-4">
       {staff.tab==='appointments'&&<div className="flex w-full flex-wrap items-center gap-2"><label className="text-sm text-slate-600">Ngày khám<input type="date" value={staff.date} onChange={event=>staff.setDate(event.target.value)} className="ml-2 rounded-lg border border-slate-200 p-2"/></label>      {<label className="flex items-center gap-2 text-sm text-slate-600">Bác sĩ<select value={staff.selectedDoctor} onChange={event=>staff.setSelectedDoctor(event.target.value)} className="rounded-lg border border-slate-200 bg-white p-2 text-sm"><option value="">Tất cả bác sĩ</option>{staff.scheduleDoctors.map(doctor=><option key={doctor.id} value={doctor.id}>{doctor.name}</option>)}</select></label>}<button type="button" aria-pressed={staff.date===staff.today} onClick={()=>staff.setDate(staff.today)} className={`rounded-lg border px-3 py-2 text-sm ${staff.date===staff.today?'border-sky-600 bg-sky-50 text-sky-700':'border-slate-200 text-slate-600'}`}>Hôm nay</button><button type="button" aria-pressed={!staff.date} onClick={()=>staff.setDate('')} className={`rounded-lg border px-3 py-2 text-sm ${!staff.date?'border-sky-600 bg-sky-50 text-sky-700':'border-slate-200 text-slate-600'}`}>Tất cả ngày</button></div>}
@@ -49,5 +51,6 @@ export default function StaffWorkspace(){
         {name:'TrangThai',label:'Trạng thái',options:options(['Hoạt động','Tạm ngưng'])},{name:'GhiChu',label:'Ghi chú',type:'textarea',required:false},
       ]}><ManagementMessages error={staff.error} loading={false}/><p className="my-4 rounded-lg bg-amber-50 p-3 text-xs text-amber-900">Ca đã có lịch chưa hủy chỉ được sửa trạng thái hoặc ghi chú.</p></ManagementForm></ManagementModal>}
     </div>}
+    </>}
   </div></DashboardLayout>;
 }

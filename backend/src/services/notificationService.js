@@ -94,5 +94,12 @@ exports.getNotifications = async user => {
       FROM SUKIEN WHERE TrangThai='Hiển thị' ORDER BY ThoiDiemCapNhat DESC,IdSuKien DESC LIMIT 5`)).rows;
     for(const row of events)add(`event:${row.Id}`,row.Title,'Xem thông tin sự kiện và ưu đãi của phòng khám.','info','event',role==='Chủ phòng khám'?notificationLink('/owner/clinic',{tab:'events',eventId:row.Id}):notificationLink('/su-kien',{eventId:row.Id}),row.Timestamp);
   }
+  if(['Nhân viên','Bác sĩ'].includes(role)){
+    const rows=await require('./shiftChangeService').list(role==='Bác sĩ'?user:null);
+    for(const row of rows){const request=row.YeuCauDoiLich;if(!request)continue;
+      if(role==='Nhân viên'&&request.status==='pending')add(`shift:${row.IdLichLamViec}:${request.revision}:pending`,`Yêu cầu đổi lịch · BS. ${row.TenBacSi}`,`${row.NgayLamViec} ${row.GioBatDau.slice(0,5)} · ${request.reason}`,'warning','shift-request',notificationLink('/staff',{tab:'shift-requests',scheduleId:row.IdLichLamViec}),row.Timestamp);
+      if(role==='Bác sĩ'&&request.doctorId===user.IdTaiKhoan.trim()&&request.status!=='pending')add(`shift:${row.IdLichLamViec}:${request.revision}:${request.status}`,`Yêu cầu đổi lịch: ${request.status==='approved'?'Đã duyệt':'Từ chối'}`,request.staffNote||request.reason,'info','shift-request',notificationLink('/doctor/schedules',{scheduleId:row.IdLichLamViec}),row.Timestamp);
+    }
+  }
   return notifications.sort((a,b)=>(Date.parse(b.timestamp||'')||0)-(Date.parse(a.timestamp||'')||0)).slice(0,20);
 };

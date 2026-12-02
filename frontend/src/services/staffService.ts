@@ -1,3 +1,4 @@
+import type {ShiftChangeRequest} from './scheduleService';
 import API from './api';
 export interface ManagedAppointment {
   IdBacSi?:string;
@@ -7,6 +8,7 @@ export interface ManagedAppointment {
   TenBacSi:string; TenPhongKham:string; LiDoKham:string|null; GhiChu:string|null; TrangThai:string;
 }
 export interface WorkSchedule {
+  SoLichDat?:number;YeuCauDoiLich?:ShiftChangeRequest|null;
   IdLichLamViec:string; IdBacSi:string; IdPhongKham:string; TenBacSi:string; TenPhongKham:string;
   NgayLamViec:string; GioBatDau:string; GioKetThuc:string; TrangThai:string; GhiChu:string|null;
 }
@@ -15,7 +17,7 @@ export interface SchedulePayload { IdBacSi:string;IdPhongKham:string;NgayLamViec
 export const staffService={
   getAppointments:async(params:{date?:string;status?:string})=>(await API.get<ManagedAppointment[]>('/appointments/manage',{params})).data,
   updateStatus:(id:string,TrangThai:string)=>API.put(`/appointments/${encodeURIComponent(id)}/status`,{TrangThai}),
-  getSchedules:async()=>(await API.get<WorkSchedule[]>('/schedules')).data,
+  getSchedules:async()=>(await API.get<WorkSchedule[]>('/schedules/manage')).data,
   getResources:async()=>(await API.get<ScheduleResources>('/schedules/resources')).data,
   saveSchedule:(id:string|null,data:SchedulePayload)=>id?API.put(`/schedules/${encodeURIComponent(id)}`,data):API.post('/schedules',data),
 };

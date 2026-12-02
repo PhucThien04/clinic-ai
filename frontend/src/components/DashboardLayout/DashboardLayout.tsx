@@ -4,12 +4,12 @@ import {UserAvatar} from '../management/MediaImage';
 import {useCurrentUser} from '../../hooks/useCurrentUser';
 import type {ReactNode} from 'react';
 import {Link,Navigate,useNavigate,useLocation} from 'react-router-dom';
-import {LayoutDashboard,Menu,X,LogOut,Home,Users,Calendar,FileText,HeartPulse,Stethoscope,Building2} from 'lucide-react';
+import {CalendarDays,LayoutDashboard,Menu,X,LogOut,Home,Users,Calendar,FileText,HeartPulse,Stethoscope,Building2} from 'lucide-react';
 import {authService} from '../../services/authService';
 import {getActorNavigation,getActorWorkspace,isInternalStaffRole} from '../../utils/managementConfig';
 import {NotificationBell} from '../notifications/NotificationBell';
 
-const icons={overview:LayoutDashboard,calendar:Calendar,file:FileText,users:Users,clinic:Building2,nurse:HeartPulse,doctor:Stethoscope};
+const icons={calendarDays:CalendarDays,overview:LayoutDashboard,calendar:Calendar,file:FileText,users:Users,clinic:Building2,nurse:HeartPulse,doctor:Stethoscope};
 export default function DashboardLayout({children}:{children:ReactNode}){
   const navigate=useNavigate();const location=useLocation();const user=useCurrentUser();
   const {drawerRef,buttonRef,...menu}=useDashboardMenu();

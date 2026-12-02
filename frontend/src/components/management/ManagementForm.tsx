@@ -29,7 +29,7 @@ export function ManagementMessages({error,loading}:{error:string;loading:boolean
     {error&&<p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{error}</p>}
     </>;
 }
-export function ManagementTabs({tabs,value,onChange,disabled}:{tabs:{value:string;label:string}[];value:string;onChange:(value:string)=>void;disabled?:boolean}){
+export function ManagementTabs({tabs,value,onChange,disabled}:{tabs:{value:string;label:string;count?:number}[];value:string;onChange:(value:string)=>void;disabled?:boolean}){
   return <div className="flex flex-wrap gap-2">{tabs.map(tab=><button key={tab.value} type="button" disabled={disabled} onClick={()=>onChange(tab.value)}
-    aria-pressed={value===tab.value} className={`rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50 ${value===tab.value?'border-sky-600 bg-sky-600 text-white':'border-slate-200 bg-white text-slate-600'}`}>{tab.label}</button>)}</div>;
+    aria-pressed={value===tab.value} className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50 ${value===tab.value?'border-sky-600 bg-sky-600 text-white':'border-slate-200 bg-white text-slate-600'}`}>{tab.label}{tab.count!==undefined&&<span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700">{tab.count}</span>}</button>)}</div>;
 }
