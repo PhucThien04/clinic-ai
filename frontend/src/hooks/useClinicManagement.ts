@@ -1,3 +1,5 @@
+import {showToast} from '../utils/toastBus';
+import {eventTimeError,vietnamDateTimeInput} from '../utils/managementTime';
 import {useCallback,useEffect,useState} from 'react';
 import {useSearchParams,useLocation} from 'react-router-dom';
 import type {FormEvent} from 'react';
@@ -36,7 +38,14 @@ export function useClinicManagement(){
   const openEvent=(row?:ClinicEvent)=>{setEditingId(row?.IdSuKien||null);setEventForm(row?{HinhAnh:row.HinhAnh||'',TieuDe:row.TieuDe,NoiDung:row.NoiDung,TrangThai:row.TrangThai,ThoiGianBatDau:row.ThoiGianBatDau?.slice(0,16)||'',ThoiGianKetThuc:row.ThoiGianKetThuc?.slice(0,16)||''}:emptyEvent);setFormOpen(true);setError('');};
   const saveInfo=async(event:FormEvent)=>{event.preventDefault();if(uploadingMedia)return;if(await action.runAction(()=>clinicManageService.saveInfo(info),'Đã lưu thông tin phòng khám.'))await load();};
   const saveService=async(event:FormEvent)=>{event.preventDefault();if(uploadingMedia)return;if(await action.runAction(()=>clinicManageService.saveService(editingId,serviceForm),'Đã lưu dịch vụ.')){setFormOpen(false);await load();}};
-  const saveEvent=async(event:FormEvent)=>{event.preventDefault();if(uploadingMedia)return;if(await action.runAction(()=>clinicManageService.saveEvent(editingId,eventForm),'Đã lưu sự kiện.')){setFormOpen(false);await load();}};
+  const originalEvent=events.find(row=>row.IdSuKien===editingId);
+  const preserveTime=(value:string,original?:string|null)=>original&&value===original.slice(0,16)?original:value;
+  const eventPayload={...eventForm,ThoiGianBatDau:preserveTime(eventForm.ThoiGianBatDau,originalEvent?.ThoiGianBatDau),ThoiGianKetThuc:preserveTime(eventForm.ThoiGianKetThuc,originalEvent?.ThoiGianKetThuc)};
+  const warnEventTime=()=>{const warning=eventTimeError(eventPayload.ThoiGianBatDau,eventPayload.ThoiGianKetThuc,originalEvent?.ThoiGianBatDau||'',!!editingId);if(warning)showToast(warning,'warning');return !warning;};
+  const saveEvent=async(event:FormEvent)=>{
+    event.preventDefault();if(uploadingMedia||!warnEventTime())return;
+    if(await action.runAction(()=>clinicManageService.saveEvent(editingId,eventPayload),'Đã lưu sự kiện.')){setFormOpen(false);await load();}
+  };
   const deleteService=async(id:string)=>{
     if(!window.confirm('Xóa dịch vụ này?'))return;
     if(await action.runAction(()=>clinicManageService.deleteService(id),'Đã xóa dịch vụ.'))await load();
@@ -47,5 +56,8 @@ export function useClinicManagement(){
   };
   useEffect(()=>{let active=true;queueMicrotask(()=>{if(active){setFormOpen(false);setEditingId(null);setError('');}});return()=>{active=false;};},[tab,setError]);
   const switchTab=(tab:string)=>{const params=new URLSearchParams(searchParams);if(tab==='info')params.delete('tab');else params.set('tab',tab);setSearchParams(params);};
-  return {...action,serviceNotification,eventNotification,servicePagination,eventPagination,analyticsVersion,uploadingMedia,setUploadingMedia,deleteService,deleteEvent,tab,switchTab,loading,info,services,events,serviceForm,eventForm,editingId,formOpen,setFormOpen,changeInfo,changeService,changeEvent,openService,openEvent,saveInfo,saveService,saveEvent,load};
+  const originalEventStart=originalEvent?.ThoiGianBatDau?.slice(0,16)||'';
+  const currentEventTimeMin=vietnamDateTimeInput();
+  const eventStartMin=editingId&&originalEventStart&&originalEventStart===eventForm.ThoiGianBatDau&&originalEventStart<currentEventTimeMin?originalEventStart:currentEventTimeMin;
+  return {...action,warnEventTime,eventStartMin,serviceNotification,eventNotification,servicePagination,eventPagination,analyticsVersion,uploadingMedia,setUploadingMedia,deleteService,deleteEvent,tab,switchTab,loading,info,services,events,serviceForm,eventForm,editingId,formOpen,setFormOpen,changeInfo,changeService,changeEvent,openService,openEvent,saveInfo,saveService,saveEvent,load};
 }

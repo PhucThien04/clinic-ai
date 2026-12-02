@@ -21,6 +21,7 @@ import {normalizeClinicalSearch,getVietnamToday} from '../utils/clinicalExamUtil
 import {useNotificationHighlight} from './useNotificationHighlight';
 
 interface AppointmentItem {
+  ThoiDiemDat?:string|null;
   IdChiTietLD: string;
   IdLichDat: string;
   NgayLamViec: string;

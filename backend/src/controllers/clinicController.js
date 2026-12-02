@@ -1,3 +1,4 @@
+const {validateEventTime}=require('../utils/managementTime');
 const pool = require('../config/db');
 const {generateId}=require('../utils/idGenerator');
 const {handle,transaction,columns,text,choice,time,date,fail}=require('../utils/managementUtils');
@@ -72,7 +73,7 @@ async function saveEvent(req,update){
     if(update){const row=await client.query(`SELECT ${eventColumns} FROM SUKIEN WHERE IdSuKien=$1 FOR UPDATE`,[req.params.id]);if(!row.rows.length)fail(404,'Không tìm thấy sự kiện.');old=row.rows[0];}
     const b={...old,...req.body};const clinic=await currentClinic(client,b.IdPhongKham);
     const start=eventTimestamp(b.ThoiGianBatDau),end=eventTimestamp(b.ThoiGianKetThuc);
-    if((start&&!end)||(!start&&end)||(start&&end&&start>=end))fail(400,'Thời điểm bắt đầu sự kiện phải trước thời điểm kết thúc.');
+    validateEventTime(start,end,eventTimestamp(old.ThoiGianBatDau),update);
     const id=update?req.params.id:generateId('SK');
     const values=[clinic.IdPhongKham,text(b.TieuDe,'tiêu đề'),text(b.NoiDung,'nội dung',20000),
       choice(b.TrangThai||'Hiển thị',['Hiển thị','Ẩn'],'Trạng thái'),start,end,id,mediaUrl(b.HinhAnh)];

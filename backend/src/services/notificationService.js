@@ -28,7 +28,7 @@ exports.getNotifications = async user => {
   if(['Bệnh nhân','Nhân viên','Y tá','Bác sĩ'].includes(role)){
     let condition,params=[];
     if(role==='Bệnh nhân'){
-      condition="d.IdTaiKhoan=$1 AND d.TrangThai IN ('Đã xác nhận','Đang khám','Hoàn thành','Đã hủy') AND (d.TrangThai<>'Hoàn thành' OR NULLIF(BTRIM(h.KetLuan),'') IS NOT NULL)";params=[user.IdTaiKhoan];
+      condition="d.IdTaiKhoan=$1 AND d.TrangThai IN ('Đã đặt','Đã xác nhận','Đang khám','Hoàn thành','Đã hủy') AND (d.TrangThai<>'Hoàn thành' OR NULLIF(BTRIM(h.KetLuan),'') IS NOT NULL)";params=[user.IdTaiKhoan];
     }else if(role==='Nhân viên')condition="d.TrangThai='Đã đặt'";
     else if(role==='Y tá')condition=`l.NgayLamViec=${today} AND d.TrangThai='Đã xác nhận' AND NOT (${vitals.map(field=>`h.${field} IS NOT NULL`).join(' OR ')} )`;
     else {condition=`l.IdBacSi=$1 AND l.NgayLamViec=${today} AND d.TrangThai IN ('Đã xác nhận','Đang khám')`;params=[user.IdTaiKhoan];}
@@ -44,9 +44,9 @@ exports.getNotifications = async user => {
       const reminder=role==='Bệnh nhân'&&row.Status==='Đã xác nhận'&&[currentDay.Today,currentDay.Tomorrow].includes(row.Day);
       const warning=row.Status==='Đã đặt'||role==='Y tá'&&!row.HasVitals||role==='Bác sĩ'&&(row.HasVitals||row.HasHistory)||reminder;
       const link=visitNotificationLink(role,row);
-      const title=reminder?'Nhắc lịch khám '+(row.Day===currentDay.Today?'hôm nay':'ngày mai'):role==='Bác sĩ'&&row.HasVitals?'Bệnh nhân đã đo sinh hiệu':row.Status==='Đã đặt'?'Lịch hẹn chờ xác nhận':role==='Y tá'&&!row.HasVitals?'Bệnh nhân chờ đo sinh hiệu':`Lịch hẹn: ${row.Status}`;
+      const title=role==='Bệnh nhân'&&row.Status==='Đã đặt'?'Đặt lịch thành công · Chờ xác nhận':reminder?'Nhắc lịch khám '+(row.Day===currentDay.Today?'hôm nay':'ngày mai'):role==='Bác sĩ'&&row.HasVitals?'Bệnh nhân đã đo sinh hiệu':row.Status==='Đã đặt'?'Lịch hẹn chờ xác nhận':role==='Y tá'&&!row.HasVitals?'Bệnh nhân chờ đo sinh hiệu':`Lịch hẹn: ${row.Status}`;
       add(role==='Nhân viên'?`staff-pending-${row.Id.trim()}`:role==='Y tá'?`nurse-vitals-${row.Id.trim()}`:role==='Bác sĩ'?`doctor-${row.HasVitals?'ready':'waiting'}-${row.Id.trim()}`:`patient-status-${row.Id.trim()}-${row.Status}`,title,
-        `${row.Name||'Bệnh nhân'} · ${row.Day} ${row.Time} · Bác sĩ ${row.Doctor}${role==='Bác sĩ'&&row.HasHistory?' · Có tiền sử bệnh cần lưu ý.':''}`,
+        `${row.Name||'Bệnh nhân'} · ${row.Day.split('-').reverse().join('/')} ${row.Time} · BS. ${row.Doctor}${role==='Bác sĩ'&&row.HasHistory?' · Có tiền sử bệnh cần lưu ý.':''}`,
         warning?'warning':row.Status==='Hoàn thành'?'success':'info','appointment',link,row.Timestamp,warning?3:1);
     }
   }else if(!['Admin','Chủ phòng khám'].includes(role))fail(403,'Bạn không có quyền thực hiện chức năng này.');

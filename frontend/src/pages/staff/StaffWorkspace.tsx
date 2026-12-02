@@ -42,10 +42,10 @@ export default function StaffWorkspace(){
           <p className="mt-3 whitespace-pre-wrap text-xs text-slate-500">{row.GhiChu||'Không có ghi chú'}</p></article>)}</div>
         {!staff.filteredSchedules.length&&!staff.loading&&<p className="p-6 text-center text-sm text-slate-500">Không có ca làm việc phù hợp.</p>}
       </section>
-      {staff.formOpen&&<ManagementModal title={staff.editingId?'Cập nhật ca làm việc':'Tạo ca làm việc'} busy={staff.saving} onClose={()=>staff.setFormOpen(false)}><ManagementForm hideTitle title="Thông tin ca làm việc" values={staff.form} onChange={staff.changeForm} onSubmit={staff.saveSchedule} saving={staff.saving} onCancel={()=>staff.setFormOpen(false)} fields={[
+      {staff.formOpen&&<ManagementModal title={staff.editingId?'Cập nhật ca làm việc':'Tạo ca làm việc'} busy={staff.saving} onClose={()=>staff.setFormOpen(false)}><ManagementForm hideTitle title="Thông tin ca làm việc" values={staff.form} onChange={staff.changeForm} onSubmit={staff.saveSchedule} onInvalid={staff.warnScheduleTime} saving={staff.saving} onCancel={()=>staff.setFormOpen(false)} fields={[
         {name:'IdBacSi',label:'Bác sĩ',options:[{value:'',label:'Chọn bác sĩ'},...staff.resources.doctors.map(row=>({value:row.IdTaiKhoan,label:row.HoTen}))]},
         {name:'IdPhongKham',label:'Phòng khám',options:[{value:'',label:'Chọn phòng khám'},...staff.resources.clinics.map(row=>({value:row.IdPhongKham,label:row.TenPhongKham}))]},
-        {name:'NgayLamViec',label:'Ngày làm việc',type:'date'},{name:'GioBatDau',label:'Giờ bắt đầu',type:'time'},{name:'GioKetThuc',label:'Giờ kết thúc',type:'time'},
+        {name:'NgayLamViec',label:'Ngày làm việc',type:'date',min:staff.today},{name:'GioBatDau',label:'Giờ bắt đầu',type:'time'},{name:'GioKetThuc',label:'Giờ kết thúc',type:'time'},
         {name:'TrangThai',label:'Trạng thái',options:options(['Hoạt động','Tạm ngưng'])},{name:'GhiChu',label:'Ghi chú',type:'textarea',required:false},
       ]}><ManagementMessages error={staff.error} loading={false}/><p className="my-4 rounded-lg bg-amber-50 p-3 text-xs text-amber-900">Ca đã có lịch chưa hủy chỉ được sửa trạng thái hoặc ghi chú.</p></ManagementForm></ManagementModal>}
     </div>}

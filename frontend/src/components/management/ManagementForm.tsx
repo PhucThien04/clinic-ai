@@ -1,12 +1,12 @@
 import type {FormEvent,ReactNode} from 'react';
 interface FormField {name:string;label:string;type?:string;required?:boolean;maxLength?:number;readOnly?:boolean;
   min?:string;step?:string;pattern?:string;fullWidth?:boolean;options?:{value:string;label:string}[]}
-export function ManagementForm({title,fields,values,onChange,onSubmit,saving,onCancel,children,hideTitle=false,columns=1,submitLabel='Lưu thông tin'}:{title:string;fields:FormField[];values:object;
-  onChange:(name:string,value:string)=>void;onSubmit:(event:FormEvent)=>void;saving:boolean;onCancel?:()=>void;children?:ReactNode;hideTitle?:boolean;columns?:1|2;submitLabel?:string}){
+export function ManagementForm({title,fields,values,onChange,onSubmit,onInvalid,saving,onCancel,children,hideTitle=false,columns=1,submitLabel='Lưu thông tin'}:{title:string;fields:FormField[];values:object;
+  onChange:(name:string,value:string)=>void;onSubmit:(event:FormEvent)=>void;onInvalid?:()=>void;saving:boolean;onCancel?:()=>void;children?:ReactNode;hideTitle?:boolean;columns?:1|2;submitLabel?:string}){
   return <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
     {!hideTitle&&<h2 className="mb-4 text-lg font-bold text-slate-900">{title}</h2>}
     {children}
-    <form onSubmit={onSubmit}><fieldset disabled={saving} className="space-y-4 disabled:opacity-60">
+    <form onSubmit={onSubmit} onInvalidCapture={onInvalid}><fieldset disabled={saving} className="space-y-4 disabled:opacity-60">
       <div className={columns===2?'grid grid-cols-1 gap-5 md:grid-cols-2':'space-y-4'}>
       {fields.map(field=><label key={field.name} className={`block text-sm font-medium text-slate-700 ${columns===2&&field.fullWidth?'md:col-span-2':''}`}>{field.label}
         {field.options?<select value={String((values as Record<string,unknown>)[field.name]??'')} required={field.required!==false}

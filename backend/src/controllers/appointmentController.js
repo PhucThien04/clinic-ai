@@ -152,12 +152,13 @@ exports.getAppointments = async (req, res) => {
       h.IdHoSoBenhNhan AS "IdHoSoBenhNhan", l.IdLichLamViec AS "IdLichLamViec",
       TO_CHAR(l.NgayLamViec, 'YYYY-MM-DD') AS "NgayLamViec", l.GioBatDau AS "GioBatDau",
       l.GioKetThuc AS "GioKetThuc", p.TenPhongKham AS "TenPhongKham", t.HoTen AS "TenBacSi",
-      c.LiDoKham AS "LiDoKham", c.GhiChu AS "GhiChu", d.TrangThai AS "TrangThai"
+      c.LiDoKham AS "LiDoKham", c.GhiChu AS "GhiChu", d.TrangThai AS "TrangThai",
+      TO_CHAR(${bookingTimestamp},'YYYY-MM-DD"T"HH24:MI:SS.US') AS "ThoiDiemDat"
       FROM CHITIETLICHDAT c JOIN LICHDAT d ON d.IdLichDat = c.IdLichDat
       JOIN HOSOBENHNHAN h ON h.IdHoSoBenhNhan = c.IdHoSoBenhNhan
       JOIN LICHLAMVIEC l ON l.IdLichLamViec = c.IdLichLamViec
       JOIN PHONGKHAM p ON p.IdPhongKham = l.IdPhongKham JOIN TAIKHOAN t ON t.IdTaiKhoan = l.IdBacSi
-      WHERE d.IdTaiKhoan = $1 ORDER BY l.NgayLamViec DESC, l.GioBatDau DESC`, [req.user.IdTaiKhoan]);
+      WHERE d.IdTaiKhoan = $1 ORDER BY ${bookingTimestamp} DESC NULLS LAST, c.IdChiTietLD DESC`, [req.user.IdTaiKhoan]);
     return res.json(result.rows);
   } catch (error) {
     console.error('Lỗi tải lịch hẹn:', error);

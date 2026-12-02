@@ -1,3 +1,4 @@
+const {validateScheduleStart}=require('../utils/managementTime');
 const pool = require('../config/db');
 const { generateId } = require('../utils/idGenerator');
 const { handle, transaction, columns, fail, text, date, time, choice } = require('../utils/managementUtils');
@@ -36,6 +37,7 @@ async function save(req, update) {
       NgayLamViec: date(body.NgayLamViec), GioBatDau: time(body.GioBatDau), GioKetThuc: time(body.GioKetThuc),
       TrangThai: choice(body.TrangThai || 'Hoạt động',['Hoạt động','Tạm ngưng'],'Trạng thái'), GhiChu: text(body.GhiChu,'ghi chú',255,false) };
     if (values.GioBatDau >= values.GioKetThuc) fail(400,'Giờ bắt đầu phải trước giờ kết thúc.');
+    validateScheduleStart(values.NgayLamViec,values.GioBatDau);
     const fixed = ['IdBacSi','IdPhongKham','NgayLamViec','GioBatDau','GioKetThuc'];
     if (update) {
       const booked = await client.query(`SELECT 1 FROM CHITIETLICHDAT c JOIN LICHDAT d ON d.IdLichDat=c.IdLichDat
