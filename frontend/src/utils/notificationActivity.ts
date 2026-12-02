@@ -7,13 +7,14 @@ export function readNotificationActivities(userId:string):Notification[]{
   try{const items:unknown=JSON.parse(localStorage.getItem(`clinic_notif_activity_${userId.trim()}`)||'[]');return Array.isArray(items)?items.filter((item):item is Notification=>item&&typeof item.id==='string'&&typeof item.title==='string'&&typeof item.message==='string'&&item.type==='success'&&item.category==='activity'&&['/profile','/patient-history','/patient-appointments'].includes(item.link)&&Number.isFinite(Date.parse(item.timestamp))).slice(-20):[];}catch{return [];}
 }
 export function recordNotificationActivity(actor:NotificationActor|null,method:string,url:string){
-  if(actor?.role!=='Bệnh nhân'||!actor.id)return;
+  if(!actor?.id)return;
+  if(!['Bác sĩ','Bệnh nhân'].includes(actor.role))return;
   let title='',link='/profile';
   if(url==='/profile')title='Đã cập nhật thông tin cá nhân / ảnh đại diện';
-  else if(/^\/appointments\/[^/]+$/.test(url)&&method==='put'){title='Đã cập nhật lịch khám';link='/patient-appointments';}
+  else if(actor.role==='Bệnh nhân'&&/^\/appointments\/[^/]+$/.test(url)&&method==='put'){title='Đã cập nhật lịch khám';link='/patient-appointments';}
   else if(url.startsWith('/upload')&&method==='delete')title='Đã xóa ảnh trong thư viện ảnh đại diện';
   else if(url==='/profile/password')title='Đã đổi mật khẩu';
-  else if(/^\/patients\/(profiles|relatives|histories)(\/[^/]+)?$/.test(url)){
+  else if(actor.role==='Bệnh nhân'&&/^\/patients\/(profiles|relatives|histories)(\/[^/]+)?$/.test(url)){
     link='/patient-history';const target=url.includes('/histories')?'tiền sử bệnh nền':'hồ sơ sức khỏe / người thân';
     title=`Đã ${method==='delete'?'xóa':method==='post'?'thêm':'cập nhật'} ${target}`;
   }

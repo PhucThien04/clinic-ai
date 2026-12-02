@@ -30,6 +30,7 @@ exports.request=(id,user,body)=>transaction(async client=>{
   if(decodeShiftChange(row.GhiChu).request?.status==='pending')fail(409,'Ca đang có yêu cầu chờ duyệt.');
   const action=choice(body.action,['reschedule','suspend'],'Hình thức');
   const request={status:'pending',action,doctorId:user.IdTaiKhoan.trim(),revision:randomBytes(4).toString('hex'),...(action==='reschedule'?proposed(body):{}),reason:text(body.reason,'lý do',120),staffNote:'',original:{date:row.NgayLamViec,start:row.GioBatDau,end:row.GioKetThuc}};
+  // Pending chỉ lưu đề xuất; trạng thái, phân công và giờ trực chỉ đổi khi duyệt.
   await writeRequest(client,row,user,request);
 });
 exports.cancel=(id,user)=>transaction(async client=>{

@@ -3,7 +3,7 @@ import {scheduleTimeError} from '../utils/managementTime';
 import {usePagination} from './usePagination';
 import {staffAppointmentView,staffAppointmentStatuses,staffScheduleView} from '../utils/staffAppointmentFilters';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
-import {useLocation} from 'react-router-dom';
+import {useLocation,useSearchParams} from 'react-router-dom';
 import type {FormEvent} from 'react';
 import {staffService} from '../services/staffService';
 import type {ManagedAppointment,WorkSchedule,ScheduleResources,SchedulePayload} from '../services/staffService';
@@ -12,7 +12,7 @@ import {useManagementAction} from './useManagementAction';
 import {useNotificationHighlight} from './useNotificationHighlight';
 const emptySchedule:SchedulePayload={IdBacSi:'',IdPhongKham:'',NgayLamViec:getVietnamToday(),GioBatDau:'08:00',GioKetThuc:'08:30',TrangThai:'Hoạt động',GhiChu:''};
 export function useStaffWorkspace(){
-  const location=useLocation();
+  const location=useLocation();const [searchParams]=useSearchParams();const requestedTab=searchParams.get('tab');
   const requestId=useRef(0);
   const statusAction=useRef(false);
   const action=useManagementAction();const {setError}=action;const [tab,setTab]=useState('appointments');
@@ -41,14 +41,14 @@ export function useStaffWorkspace(){
   useEffect(()=>{
     let active=true;
     queueMicrotask(()=>{if(!active)return;
-      if(scheduleNotification.params.tab==='shift-requests'){setTab('shift-requests');}
+      if(requestedTab==='shift-requests'){setTab('shift-requests');}
       else if(appointmentNotification.targetId){setTab('appointments');setSelectedDoctor('');setDate('');setStatus('');setSearch('');}
       else if(scheduleNotification.targetId||scheduleNotification.params.tab==='schedules'){
         setTab('schedules');setSearch('');setSelectedDoctor('');if(targetDate)setScheduleDate(targetDate);
       }else if(appointmentNotification.params.tab==='appointments')setTab('appointments');
     });
     return()=>{active=false;};
-  },[appointmentNotification.navigationKey,appointmentNotification.targetId,appointmentNotification.params.tab,scheduleNotification.targetId,scheduleNotification.params.tab,targetDate]);
+  },[requestedTab,appointmentNotification.navigationKey,appointmentNotification.targetId,appointmentNotification.params.tab,scheduleNotification.targetId,scheduleNotification.params.tab,targetDate]);
   const updateStatus=async(row:ManagedAppointment,target:string)=>{
     if(statusAction.current)return;
     if(target==='Đã hủy'&&!window.confirm(`Hủy lịch khám của ${row.TenBenhNhan||row.IdHoSoBenhNhan}?`))return;
@@ -60,5 +60,5 @@ export function useStaffWorkspace(){
   const warnScheduleTime=()=>{const warning=scheduleTimeError(form.NgayLamViec,form.GioBatDau);if(warning)showToast(warning,'warning');return !warning;};
   const saveSchedule=async(event:FormEvent)=>{event.preventDefault();if(!warnScheduleTime())return;if(await action.runAction(()=>staffService.saveSchedule(editingId,form),'Đã lưu ca làm việc.')){setFormOpen(false);await load();}};
   const changeForm=(name:string,value:string)=>setForm(previous=>({...previous,[name]:value}));
-  return {...action,shiftSchedules:schedules.filter(row=>row.YeuCauDoiLich),pendingShifts:schedules.filter(row=>row.YeuCauDoiLich?.status==='pending').length,warnScheduleTime,selectedDoctor,setSelectedDoctor,scheduleDoctors,appointmentPagination,appointmentStatusOptions:staffAppointmentStatuses,appointmentCounts:appointmentView.counts,today:getVietnamToday(),appointmentNotification,scheduleNotification,tab,setTab,date,setDate,scheduleDate,setScheduleDate,availableScheduleDates,status,setStatus,search,setSearch,loading,filteredAppointments,filteredSchedules,resources,editingId,formOpen,setFormOpen,form,changeForm,load,updateStatus,openSchedule,saveSchedule};
+  return {...action,highlightedScheduleId:searchParams.get('scheduleId')||'',shiftSchedules:schedules.filter(row=>row.YeuCauDoiLich),pendingShifts:schedules.filter(row=>row.YeuCauDoiLich?.status==='pending').length,warnScheduleTime,selectedDoctor,setSelectedDoctor,scheduleDoctors,appointmentPagination,appointmentStatusOptions:staffAppointmentStatuses,appointmentCounts:appointmentView.counts,today:getVietnamToday(),appointmentNotification,scheduleNotification,tab,setTab,date,setDate,scheduleDate,setScheduleDate,availableScheduleDates,status,setStatus,search,setSearch,loading,filteredAppointments,filteredSchedules,resources,editingId,formOpen,setFormOpen,form,changeForm,load,updateStatus,openSchedule,saveSchedule};
 }

@@ -11,7 +11,7 @@ export function parseNotificationTarget(search:string) {
   const parsed=new Date(Date.UTC(year,month-1,day));
   const validDate=/^\d{4}-\d{2}-\d{2}$/.test(date)&&parsed.getUTCFullYear()===year&&parsed.getUTCMonth()===month-1&&parsed.getUTCDate()===day;
   const status=params.get('status')||'',tab=params.get('tab')||'';
-  return {...ids,date:validDate?date:'',status:['Khóa','Hoạt động'].includes(status)?status:'',tab:['appointments','schedules','services','events','analytics','info'].includes(tab)?tab:''};
+  return {...ids,date:validDate?date:'',status:['Khóa','Hoạt động'].includes(status)?status:'',tab:['appointments','schedules','shift-requests','services','events','analytics','info'].includes(tab)?tab:''};
 }
 export function notificationTargetPage(ids:string[],target:string,pageSize:number) {
   const index=ids.indexOf(target);

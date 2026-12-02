@@ -4,6 +4,7 @@ import type {VitalHistoryPoint} from '../utils/vitalChartUtils';
 type ClinicalNumber = number | string | null;
 
 export interface ClinicalQueueItem {
+  Timestamp?: string | null;
   IdChiTietLD: string;
   IdLichDat: string;
   IdHoSoBenhNhan: string;
@@ -105,8 +106,8 @@ interface DiagnosisPayload {
 
 interface ExamSaveResult { message: string; hoso: Partial<PatientExamDetail> }
 
-export const getClinicalQueue = async (params?: { date?: string; all?: boolean }) =>
-  (await API.get<ClinicalQueueItem[]>('/examinations/queue', { params })).data;
+export const getClinicalQueue = async (params?: { date?: string; all?: boolean },signal?:AbortSignal) =>
+  (await API.get<ClinicalQueueItem[]>('/examinations/queue', { params,signal })).data;
 export const getPatientExamInfo = async (idHoSoBenhNhan: string) =>
   (await API.get<PatientExamDetail>(`/examinations/patient/${encodeURIComponent(idHoSoBenhNhan)}`)).data;
 export const updateClinicalVitals = async (payload: VitalsPayload) =>

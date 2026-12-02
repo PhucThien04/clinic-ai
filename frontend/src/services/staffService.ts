@@ -8,6 +8,7 @@ export interface ManagedAppointment {
   TenBacSi:string; TenPhongKham:string; LiDoKham:string|null; GhiChu:string|null; TrangThai:string;
 }
 export interface WorkSchedule {
+  Timestamp?:string|null;
   SoLichDat?:number;YeuCauDoiLich?:ShiftChangeRequest|null;
   IdLichLamViec:string; IdBacSi:string; IdPhongKham:string; TenBacSi:string; TenPhongKham:string;
   NgayLamViec:string; GioBatDau:string; GioKetThuc:string; TrangThai:string; GhiChu:string|null;

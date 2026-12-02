@@ -29,6 +29,7 @@ exports.getClinicalQueue = async ({ date, all, idBacSi }) => {
     h.IdHoSoBenhNhan AS "IdHoSoBenhNhan", TO_CHAR(l.NgayLamViec, 'YYYY-MM-DD') AS "NgayLamViec",
     l.GioBatDau AS "GioBatDau", l.GioKetThuc AS "GioKetThuc", bs.HoTen AS "TenBacSi",
     pk.TenPhongKham AS "TenPhongKham", c.LiDoKham AS "LiDoKham", d.TrangThai AS "TrangThaiLich",
+    TO_CHAR(GREATEST(d.ThoiDiemCapNhat,h.ThoiDiemCapNhat,l.ThoiDiemCapNhat),'YYYY-MM-DD"T"HH24:MI:SS.US')||'+07:00' AS "Timestamp",
     h.LoaiThongTin AS "LoaiThongTin", ${identityFields},
     (${vitalFields.map(field => `h.${field} IS NOT NULL`).join(' OR ')}) AS "DaDoSinhHieu",
     (NULLIF(BTRIM(h.ChuanDoan), '') IS NOT NULL OR NULLIF(BTRIM(h.KetLuan), '') IS NOT NULL) AS "DaChanDoan",
