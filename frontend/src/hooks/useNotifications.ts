@@ -51,7 +51,8 @@ export function useNotifications(placement:'header'|'sidebar'='header'){
   },[accountId,role,location.pathname,location.search]);
   useEffect(()=>{
     const sync=(event:StorageEvent)=>{if(event.key===key||event.key===seenKey){setRead({key,ids:readIds(key,legacyKey,role)});setSeenVersion(value=>value+1);}};
-    window.addEventListener('storage',sync);return()=>window.removeEventListener('storage',sync);
+    const ownRead=()=>{setRead({key,ids:readIds(key,legacyKey,role)});};
+    window.addEventListener('notification-read-changed',ownRead);window.addEventListener('storage',sync);return()=>{window.removeEventListener('notification-read-changed',ownRead);window.removeEventListener('storage',sync);};
   },[key,seenKey,legacyKey,role]);
   useEffect(()=>{
     if(!open)return;

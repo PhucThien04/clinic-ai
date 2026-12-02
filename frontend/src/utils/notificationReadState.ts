@@ -6,6 +6,6 @@ export function mergeReadNotificationIds(stored:string[],session:string[],viewed
 
 export function stableReadId(id:string,role:string):string {
   const visit=/^visit:([^:]+):([^:]+):(true|false):/.exec(id);
-  if(visit){const entity=visit[1].trim();return role==='Nhân viên'?`staff-pending-${entity}`:role==='Y tá'?`nurse-vitals-${entity}`:role==='Bác sĩ'?`doctor-${visit[3]==='true'?'ready':'waiting'}-${entity}`:`patient-status-${entity}-${visit[2]}`;}
+  if(visit){const entity=visit[1].trim();return role==='Nhân viên'?`staff-${visit[2]==='Đã xác nhận'?'confirmed':'pending'}-${entity}`:role==='Y tá'?`nurse-vitals-${entity}`:role==='Bác sĩ'?`doctor-${visit[3]==='true'?'ready':'waiting'}-${entity}`:`patient-status-${entity}-${visit[2]}`;}
   return id.replace(/:\d{4}-\d{2}-\d{2}T.*$/,'');
 }

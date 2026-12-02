@@ -33,7 +33,7 @@ export default function PatientAppointments(): React.JSX.Element {
     loading,
     handleBooking,
     cancelAppointment,
-    canEditAppointment, editingAppointment, editSchedules, editScheduleId, setEditScheduleId,
+    canCancelAppointment,canEditAppointment, editingAppointment, editSchedules, editScheduleId, setEditScheduleId,
     editReason, setEditReason, openEditAppointment, closeEditAppointment, saveAppointment,
     getAppointmentTiming,
   } = booking;
@@ -176,8 +176,7 @@ export default function PatientAppointments(): React.JSX.Element {
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
               {filteredAppointments.map((apt) => {
                 const timing=getAppointmentTiming(apt);
-                const canCancel =
-                  apt.TrangThai === "Đã đặt" || apt.TrangThai === "Chờ duyệt";
+
 
                 return (
                   <div
@@ -201,11 +200,11 @@ export default function PatientAppointments(): React.JSX.Element {
                             Đổi lịch
                           </button>
                         )}
-                        {canCancel && (
+                        {canCancelAppointment(apt) && (
                           <button
                             className="px-3 py-1.5 bg-transparent text-red-500 border border-red-300 rounded-md text-[12px] font-semibold cursor-pointer transition-colors ml-2.5 enabled:hover:bg-red-100 enabled:hover:border-red-500 disabled:opacity-50 disabled:cursor-not-allowed"
                             onClick={() => cancelAppointment(apt.IdChiTietLD)}
-                            disabled={loading||!timing.canModify}
+                            disabled={loading}
                           >
                             Hủy lịch
                           </button>

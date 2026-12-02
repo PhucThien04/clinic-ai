@@ -4,40 +4,43 @@ from app.schemas import VitalAlert, Vitals
 
 
 def evaluate_vitals(vitals: Vitals) -> tuple[list[VitalAlert], float | None]:
-    alerts: list[VitalAlert] = []
+    assessments: list[VitalAlert] = []
 
-    def add(name, value, message, severity='Lưu ý'):
-        alerts.append(VitalAlert(chiSo=name, giaTri=str(value), mucDo=severity, moTa=message))
+    def add(name, value, level, description):
+        labels = {'safe': 'An toàn', 'warning': 'Lưu ý', 'danger': 'Cảnh báo'}
+        assessments.append(VitalAlert(chiSo=name, giaTri=str(value), level=level, mucDo=labels[level], moTa=description))
 
     temp = vitals.NhietDo
     if temp is not None:
-        if temp < 35.5:
-            add('NhietDo', temp, 'Thấp hơn ngưỡng sàng lọc hạ thân nhiệt 35,5°C; cần xác minh phép đo và đánh giá trực tiếp.', 'Cảnh báo')
-        elif temp >= 38:
-            add('NhietDo', temp, 'Nhiệt độ từ 38°C; cần bác sĩ đánh giá sốt và tình trạng toàn thân trước thủ thuật.', 'Cảnh báo')
-        elif temp >= 37.5:
-            add('NhietDo', temp, 'Nhiệt độ trong khoảng sàng lọc sốt nhẹ 37,5–37,9°C; cần đo lại, đối chiếu triệu chứng.')
+        level = 'danger' if temp < 35.5 or temp >= 38 else 'safe' if 36.1 <= temp <= 37.2 else 'warning'
+        add('NhietDo', f'{temp:g} °C', level, 'Trong khoảng tham chiếu 36,1–37,2°C.' if level == 'safe' else 'Nhiệt độ ngoài khoảng tham chiếu; cần đo kiểm chứng trước can thiệp.')
     systolic, diastolic = vitals.HuyetApTamThu, vitals.HuyetApTamTruong
-    if (systolic is not None and systolic >= 140) or (diastolic is not None and diastolic >= 90):
-        add('HuyetAp', f'{systolic if systolic is not None else "?"}/{diastolic if diastolic is not None else "?"} mmHg', 'Vượt ngưỡng sàng lọc 140/90; một lần đo không xác lập chẩn đoán tăng huyết áp. Cần đo lại; bác sĩ lưu ý thuốc tê có chất co mạch.', 'Cảnh báo')
-    if (systolic is not None and systolic < 90) or (diastolic is not None and diastolic < 60):
-        add('HuyetAp', f'{systolic if systolic is not None else "?"}/{diastolic if diastolic is not None else "?"} mmHg', 'Có chỉ số dưới ngưỡng 90/60; cần xác minh huyết áp thấp và đánh giá trực tiếp.', 'Cảnh báo')
-    for field, low, high, label in [('NhipTim', 60, 100, 'Nhịp tim'), ('NhipTho', 12, 20, 'Nhịp thở')]:
+    if systolic is not None or diastolic is not None:
+        invalid_order = systolic is not None and diastolic is not None and diastolic >= systolic
+        danger = invalid_order or (systolic is not None and (systolic < 90 or systolic >= 140)) or (diastolic is not None and (diastolic < 60 or diastolic >= 90))
+        complete = systolic is not None and diastolic is not None
+        level = 'danger' if danger else 'safe' if complete and systolic < 120 and diastolic < 80 else 'warning'
+        message = 'Tâm trương không nhỏ hơn tâm thu: nghi sai số đo, cần kiểm tra ngay.' if invalid_order else 'Trong khoảng tham chiếu tâm thu 90–119, tâm trương 60–79 mmHg.' if level == 'safe' else 'Chưa đủ hai trị số để đánh giá huyết áp.' if not complete else 'Huyết áp ngoài khoảng tham chiếu; cần đo lại và đánh giá trực tiếp.'
+        add('HuyetAp', f'{systolic if systolic is not None else "?"}/{diastolic if diastolic is not None else "?"} mmHg', level, message)
+    for field, low, high, danger_low, danger_high, label in [
+        ('NhipTim', 60, 100, 50, 120, 'Nhịp tim'), ('NhipTho', 12, 20, 10, 25, 'Nhịp thở')]:
         value = getattr(vitals, field)
-        if value is not None and (value < low or value > high):
-            add(field, value, f'{label} {"chậm" if value < low else "nhanh"} theo ngưỡng sàng lọc người lớn ({low}–{high}); cần đo lại và đối chiếu bối cảnh lâm sàng.', 'Cảnh báo')
+        if value is not None:
+            level = 'danger' if value < danger_low or value >= danger_high else 'safe' if low <= value <= high else 'warning'
+            add(field, f'{value} lần/phút', level, f'{label} trong khoảng tham chiếu {low}–{high} lần/phút.' if level == 'safe' else f'{label} ngoài khoảng tham chiếu; cần kiểm chứng và đánh giá trước thủ thuật.')
     bmi = None
     if vitals.CanNang is not None and vitals.ChieuCao is not None:
         if vitals.CanNang > 0 and vitals.ChieuCao >= 1:
             bmi = round(vitals.CanNang / (vitals.ChieuCao / 100) ** 2, 2)
             if not math.isfinite(bmi):
                 bmi = None
-                add('BMI', 'Chưa tính được', 'Cần xác minh cân nặng, chiều cao và đơn vị đo.')
-            elif bmi < 18.5 or bmi >= 23:
-                add('BMI', bmi, f'BMI tham chiếu người lớn Châu Á: 18,5–22,9 kg/m². {"Thiếu cân" if bmi < 18.5 else "Thừa cân Châu Á (23,0–24,9)" if bmi < 25 else "Béo phì Châu Á"}; không áp dụng cho trẻ em hoặc thai kỳ.')
-        else:
-            add('BMI', 'Chưa tính được', 'Cân nặng phải lớn hơn 0, chiều cao theo cm phải từ 1 trở lên để tính BMI; cần xác minh dữ liệu và đơn vị đo.')
+            if bmi is not None:
+                level = 'danger' if bmi >= 25 else 'safe' if 18.5 <= bmi < 23 else 'warning'
+                description = 'Trong khoảng tham chiếu người lớn Châu Á 18,5–22,9 kg/m².' if level == 'safe' else 'Thiếu cân theo khoảng tham chiếu người lớn Châu Á.' if bmi < 18.5 else 'Thừa cân Châu Á; cần đối chiếu tình trạng toàn thân.' if bmi < 25 else 'Béo phì Châu Á; cần đánh giá nguy cơ toàn thân trước thủ thuật.'
+                add('BMI', f'{bmi:g} kg/m²', level, description)
+        if bmi is None:
+            add('BMI', 'Chưa tính được', 'danger', 'Cần kiểm tra cân nặng lớn hơn 0 và chiều cao theo cm từ 1 trở lên.')
     missing = [name for name, value in vitals.model_dump().items() if value is None]
     if missing:
-        add('DuLieu', 'Chưa ghi nhận', 'Thiếu chỉ số: ' + ', '.join(missing) + '. Không suy diễn các giá trị còn thiếu.')
-    return alerts, bmi
+        add('DuLieu', 'Chưa ghi nhận', 'warning', 'Thiếu chỉ số: ' + ', '.join(missing) + '. Không suy diễn giá trị chưa đo.')
+    return assessments, bmi

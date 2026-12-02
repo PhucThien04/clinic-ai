@@ -208,6 +208,7 @@ export const usePatientBooking = () => {
     }
   };
 
+  const canCancelAppointment=(appointment:AppointmentItem)=>appointmentTiming(appointment,now).canCancel;
   const canEditAppointment=(appointment:AppointmentItem)=>appointmentTiming(appointment,now).canModify;
 
   const editSchedules = schedules.filter(schedule => schedule.TrangThai === 'Hoạt động'
@@ -248,7 +249,7 @@ export const usePatientBooking = () => {
 
   const cancelAppointment = async (idChiTietLD: string) => {
     const appointment=appointments.find(row=>row.IdChiTietLD===idChiTietLD);
-    if(!appointment||!appointmentTiming(appointment,Date.now()).canModify){notifyStatus({type:'warning',msg:cancellationCutoffMessage});return;}
+    if(!appointment||!appointmentTiming(appointment,Date.now()).canCancel){notifyStatus({type:'warning',msg:cancellationCutoffMessage});return;}
     if (
       !window.confirm(
         "Bạn có chắc chắn muốn hủy lịch hẹn này không? (Lưu ý: Chỉ cho phép hủy trước 6 tiếng)",
@@ -305,7 +306,7 @@ export const usePatientBooking = () => {
     loading,
     handleBooking,
     cancelAppointment,
-    canEditAppointment, editingAppointment, editSchedules, editScheduleId, setEditScheduleId,
+    canCancelAppointment,canEditAppointment, editingAppointment, editSchedules, editScheduleId, setEditScheduleId,
     editReason, setEditReason, openEditAppointment, closeEditAppointment, saveAppointment,
   };
 };

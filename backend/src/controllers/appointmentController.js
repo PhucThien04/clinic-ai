@@ -3,6 +3,7 @@ const { generateId } = require('../utils/idGenerator');
 const management = require('../utils/managementUtils');
 const bookingTimestamp=require('../utils/bookingTimestamp');
 
+const cancellableStates=['Đã đặt','Chờ duyệt','Đã xác nhận'];
 const editableStates = ['Đã đặt', 'Chờ duyệt'];
 const sixHours = 6 * 60 * 60 * 1000;
 const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };
@@ -78,7 +79,7 @@ async function validateSchedule(client, id, excludeAppointment = null, minimumMs
   if (occupied.rows.length) fail(409, 'Ca khám đã kín chỗ. Vui lòng chọn ca khác.');
 }
 
-async function getEditableAppointment(client, id, idTaiKhoan) {
+async function getActionableAppointment(client, id, idTaiKhoan, states, action) {
   const result = await client.query(`SELECT d.IdLichDat AS "IdLichDat", d.TrangThai AS "TrangThai",
     c.IdLichLamViec AS "IdLichLamViec", c.LiDoKham AS "LiDoKham", c.GhiChu AS "GhiChu",
     EXTRACT(EPOCH FROM ((l.NgayLamViec + l.GioBatDau) AT TIME ZONE 'Asia/Ho_Chi_Minh')) AS "ExamTimestamp"
@@ -87,7 +88,7 @@ async function getEditableAppointment(client, id, idTaiKhoan) {
     WHERE c.IdChiTietLD = $1 AND d.IdTaiKhoan = $2 FOR UPDATE OF c, d`, [id, idTaiKhoan]);
   if (!result.rows.length) fail(404, 'Không tìm thấy lịch hẹn thuộc tài khoản của bạn.');
   const appointment = result.rows[0];
-  if (!editableStates.includes(appointment.TrangThai)) fail(400, 'Chỉ có thể sửa/hủy lịch ở trạng thái Đã đặt hoặc Chờ duyệt.');
+  if (!states.includes(appointment.TrangThai)) fail(400, `Không thể ${action} lịch ở trạng thái ${appointment.TrangThai}.`);
   const remaining = Number(appointment.ExamTimestamp) * 1000 - Date.now();
   if (!Number.isFinite(remaining) || remaining < sixHours) fail(400, 'Chỉ được phép sửa/hủy lịch trước giờ khám ít nhất 6 tiếng. Vui lòng liên hệ phòng khám.');
   return appointment;
@@ -129,7 +130,7 @@ exports.createAppointment = (req, res) => transaction(res, async client => {
 });
 
 exports.updateAppointment = (req, res) => transaction(res, async client => {
-  const appointment = await getEditableAppointment(client, req.params.id, req.user.IdTaiKhoan);
+  const appointment = await getActionableAppointment(client, req.params.id, req.user.IdTaiKhoan, editableStates, 'đổi');
   const { IdLichLamViec, LiDoKham, GhiChu } = req.body;
   const targetSchedule = IdLichLamViec || appointment.IdLichLamViec;
   await validateSchedule(client, targetSchedule, req.params.id, sixHours);
@@ -140,7 +141,7 @@ exports.updateAppointment = (req, res) => transaction(res, async client => {
 });
 
 exports.cancelAppointment = (req, res) => transaction(res, async client => {
-  const appointment = await getEditableAppointment(client, req.params.id, req.user.IdTaiKhoan);
+  const appointment = await getActionableAppointment(client, req.params.id, req.user.IdTaiKhoan, cancellableStates, 'hủy');
   await client.query(`UPDATE LICHDAT SET TrangThai = $1, ThoiDiemCapNhat=NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh' WHERE IdLichDat = $2 AND IdTaiKhoan = $3`,
     ['Đã hủy', appointment.IdLichDat, req.user.IdTaiKhoan]);
   return { body: { message: 'Hủy lịch khám thành công!' } };

@@ -29,7 +29,7 @@ function payloadFromRecord(record){
 function validateAnalysis(data,id){
   if(!data||data.IdChiTietLD!==id||!Array.isArray(data.ketQua)||data.ketQua.length!==3)unavailable();
   for(let i=0;i<3;i++)if(data.ketQua[i]?.LoaiKetQua!==categories[i]||typeof data.ketQua[i].NoiDung!=='string'||!data.ketQua[i].NoiDung.trim()||data.ketQua[i].NoiDung.length>500000)unavailable();
-  if(!Array.isArray(data.canhBaoSinhHieu)||data.canhBaoSinhHieu.length>30||data.canhBaoSinhHieu.some(item=>!item||!['Lưu ý','Cảnh báo'].includes(item.mucDo)||['chiSo','giaTri','moTa'].some(key=>typeof item[key]!=='string'||item[key].length>2000)))unavailable();
+  if(!Array.isArray(data.canhBaoSinhHieu)||data.canhBaoSinhHieu.length>30||data.canhBaoSinhHieu.some(item=>!item||!['An toàn','Lưu ý','Cảnh báo'].includes(item.mucDo)||!['safe','warning','danger'].includes(item.level)||['chiSo','giaTri','moTa'].some(key=>typeof item[key]!=='string'||item[key].length>2000)))unavailable();
   if(data.metadata?.ruleEngineVersion!=='1.0'||data.metadata.llmUsed!==true||(data.metadata.model!==null&&typeof data.metadata.model!=='string'))unavailable();
   return data;
 }

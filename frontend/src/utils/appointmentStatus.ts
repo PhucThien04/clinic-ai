@@ -7,7 +7,7 @@ export function appointmentTiming(appointment:TimedAppointment,now:number) {
   const pending=['Đã đặt','Chờ duyệt'].includes(appointment.TrangThai);
   const cutoff=pending&&(!Number.isFinite(remaining)||remaining<CANCELLATION_CUTOFF_MS);
   const overdue=cutoff||(appointment.TrangThai==='Đã xác nhận'&&remaining<0);
-  return {remaining,pending,cutoff,overdue,canModify:pending&&Number.isFinite(remaining)&&remaining>=CANCELLATION_CUTOFF_MS,label:overdue?'Quá hạn':appointment.TrangThai};
+  return {remaining,pending,cutoff,overdue,canCancel:['Đã đặt','Chờ duyệt','Đã xác nhận'].includes(appointment.TrangThai)&&Number.isFinite(remaining)&&remaining>=CANCELLATION_CUTOFF_MS,canModify:pending&&Number.isFinite(remaining)&&remaining>=CANCELLATION_CUTOFF_MS,label:overdue?'Quá hạn':appointment.TrangThai};
 }
 
 export const appointmentTabs=[
