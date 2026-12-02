@@ -65,12 +65,12 @@ exports.getPatientExamInfo = async (id, db = pool, doctorId = null) => {
     ) visit ON TRUE WHERE h.IdHoSoBenhNhan = $1 AND ($2::char(13) IS NULL OR visit.IdBacSi=$2)`, [id,doctorId]);
   if (!result.rows.length) return null;
   const [history, past] = await Promise.all([
-    db.query(`${samePerson} SELECT ts.IdTienSuBenh AS "IdTienSuBenh", ts.IdHoSoBenhNhan AS "IdHoSoBenhNhan",
+    db.query(`${samePerson} SELECT DISTINCT ON (LOWER(TRIM(ts.TenBenh)), COALESCE(ts.TrangThai, '')) ts.IdTienSuBenh AS "IdTienSuBenh", ts.IdHoSoBenhNhan AS "IdHoSoBenhNhan",
       ts.TenBenh AS "TenBenh", ts.MoTa AS "MoTa", TO_CHAR(ts.ThoiDiemMac, 'YYYY-MM-DD') AS "ThoiDiemMac",
       ts.TrangThai AS "TrangThai", tk.HoTen AS "TenNguoiGhiNhan"
       FROM TIENSUBENH ts JOIN person p ON p.IdHoSoBenhNhan = ts.IdHoSoBenhNhan
       LEFT JOIN TAIKHOAN tk ON tk.IdTaiKhoan = ts.NguoiGhiNhan
-      ORDER BY ts.ThoiDiemMac DESC NULLS LAST, ts.IdTienSuBenh`, [id]),
+      ORDER BY LOWER(TRIM(ts.TenBenh)), COALESCE(ts.TrangThai, ''), ts.ThoiDiemMac DESC NULLS LAST, ts.IdTienSuBenh DESC`, [id]),
     db.query(`${samePerson} SELECT c.IdChiTietLD AS "IdChiTietLD", h.IdHoSoBenhNhan AS "IdHoSoBenhNhan",
       TO_CHAR(l.NgayLamViec, 'YYYY-MM-DD') AS "NgayLamViec", l.GioBatDau AS "GioBatDau", bs.HoTen AS "TenBacSi", ${nurseRecorderColumns},
       c.LiDoKham AS "LiDoKham", h.TrieuChung AS "TrieuChung", h.ChuanDoan AS "ChuanDoan", h.KetLuan AS "KetLuan",

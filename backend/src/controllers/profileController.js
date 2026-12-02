@@ -1,4 +1,5 @@
 const pool=require('../config/db');
+const {changePassword}=require('../services/passwordService');
 const {handle,columns,fail,transaction}=require('../utils/managementUtils');
 const {mediaUrl}=require('../utils/mediaUrl');
 const {removeStoredImage}=require('../services/cloudinaryService');
@@ -29,3 +30,5 @@ exports.updateProfile=handle(async(req,res)=>{
   });
   res.json({message:'Cập nhật thông tin cá nhân thành công!',profile});
 });
+
+exports.changePassword=handle(async(req,res)=>{await changePassword(req.user.IdTaiKhoan,req.body?.currentPassword,req.body?.newPassword);res.json({message:'Đổi mật khẩu thành công.'});});

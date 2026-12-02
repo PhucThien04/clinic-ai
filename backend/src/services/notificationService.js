@@ -23,14 +23,14 @@ const visitQuery = `SELECT c.IdChiTietLD AS "Id",h.IdHoSoBenhNhan AS "ProfileId"
 
 exports.getNotifications = async user => {
   const notifications=[];
-  const add=(id,title,message,type,category,link,timestamp=null,priority=0)=>notifications.push({id:timestamp?`${id}:${timestamp}`:id,title,message,type,category,link,timestamp,priority});
+  const add=(id,title,message,type,category,link,timestamp=null,priority=0)=>notifications.push({id,title,message,type,category,link,timestamp,priority});
   const role=user.VaiTro;
   if(['Bệnh nhân','Nhân viên','Y tá','Bác sĩ'].includes(role)){
     let condition,params=[];
     if(role==='Bệnh nhân'){
       condition="d.IdTaiKhoan=$1 AND d.TrangThai IN ('Đã xác nhận','Đang khám','Hoàn thành','Đã hủy') AND (d.TrangThai<>'Hoàn thành' OR NULLIF(BTRIM(h.KetLuan),'') IS NOT NULL)";params=[user.IdTaiKhoan];
-    }else if(role==='Nhân viên')condition=`(d.TrangThai='Đã đặt' OR (d.TrangThai='Đã hủy' AND d.ThoiDiemCapNhat >= (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Ho_Chi_Minh')-INTERVAL '7 days'))`;
-    else if(role==='Y tá')condition=`l.NgayLamViec=${today} AND (d.TrangThai='Đang khám' OR (d.TrangThai='Đã xác nhận' AND NOT (${vitals.map(field=>`h.${field} IS NOT NULL`).join(' OR ')})))`;
+    }else if(role==='Nhân viên')condition="d.TrangThai='Đã đặt'";
+    else if(role==='Y tá')condition=`l.NgayLamViec=${today} AND d.TrangThai='Đã xác nhận' AND NOT (${vitals.map(field=>`h.${field} IS NOT NULL`).join(' OR ')} )`;
     else {condition=`l.IdBacSi=$1 AND l.NgayLamViec=${today} AND d.TrangThai IN ('Đã xác nhận','Đang khám')`;params=[user.IdTaiKhoan];}
     const priorityOrder=role==='Bác sĩ'?'"HasVitals" DESC,"HasHistory" DESC':role==='Bệnh nhân'
       ?`CASE WHEN d.TrangThai='Đã xác nhận' AND l.NgayLamViec BETWEEN ${today} AND ${today}+1 THEN 0 ELSE 1 END`
@@ -45,17 +45,11 @@ exports.getNotifications = async user => {
       const warning=row.Status==='Đã đặt'||role==='Y tá'&&!row.HasVitals||role==='Bác sĩ'&&(row.HasVitals||row.HasHistory)||reminder;
       const link=visitNotificationLink(role,row);
       const title=reminder?'Nhắc lịch khám '+(row.Day===currentDay.Today?'hôm nay':'ngày mai'):role==='Bác sĩ'&&row.HasVitals?'Bệnh nhân đã đo sinh hiệu':row.Status==='Đã đặt'?'Lịch hẹn chờ xác nhận':role==='Y tá'&&!row.HasVitals?'Bệnh nhân chờ đo sinh hiệu':`Lịch hẹn: ${row.Status}`;
-      add(`visit:${row.Id}:${row.Status}:${row.HasVitals}:${row.HasHistory}:${reminder?currentDay.Today:''}`,title,
+      add(role==='Nhân viên'?`staff-pending-${row.Id.trim()}`:role==='Y tá'?`nurse-vitals-${row.Id.trim()}`:role==='Bác sĩ'?`doctor-${row.HasVitals?'ready':'waiting'}-${row.Id.trim()}`:`patient-status-${row.Id.trim()}-${row.Status}`,title,
         `${row.Name||'Bệnh nhân'} · ${row.Day} ${row.Time} · Bác sĩ ${row.Doctor}${role==='Bác sĩ'&&row.HasHistory?' · Có tiền sử bệnh cần lưu ý.':''}`,
         warning?'warning':row.Status==='Hoàn thành'?'success':'info','appointment',link,row.Timestamp,warning?3:1);
     }
   }else if(!['Admin','Chủ phòng khám'].includes(role))fail(403,'Bạn không có quyền thực hiện chức năng này.');
-  if(role==='Nhân viên'){
-    const rows=(await pool.query(`SELECT IdLichLamViec AS "Id",TO_CHAR(NgayLamViec,'YYYY-MM-DD') AS "Day",TO_CHAR(GioBatDau,'HH24:MI') AS "Time",TrangThai AS "Status",
-      ${iso('ThoiDiemCapNhat')} AS "Timestamp"
-      FROM LICHLAMVIEC WHERE NgayLamViec=${today} ORDER BY ThoiDiemCapNhat DESC,GioBatDau LIMIT 5`)).rows;
-    for(const row of rows)add(`schedule:${row.Id}:${row.Status}`,'Ca làm việc hôm nay',`${row.Time} · ${row.Status}`,'info','schedule',notificationLink('/staff',{tab:'schedules',date:row.Day,scheduleId:row.Id}),row.Timestamp);
-  }
   if(role==='Bệnh nhân'){
     notifications.push(...await getCancellationReminders(user.IdTaiKhoan));
     const reminders=(await pool.query(`SELECT DISTINCT ON (h.LoaiThongTin,COALESCE(nt.HoTen,''),COALESCE(nt.MoiQuanHe,''))

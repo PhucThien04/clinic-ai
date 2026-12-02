@@ -4,12 +4,12 @@ import {UserAvatar} from '../management/MediaImage';
 import {useCurrentUser} from '../../hooks/useCurrentUser';
 import type {ReactNode} from 'react';
 import {Link,Navigate,useNavigate,useLocation} from 'react-router-dom';
-import {Menu,X,LogOut,Home,Users,Calendar,FileText,HeartPulse,Stethoscope,Building2} from 'lucide-react';
+import {LayoutDashboard,Menu,X,LogOut,Home,Users,Calendar,FileText,HeartPulse,Stethoscope,Building2} from 'lucide-react';
 import {authService} from '../../services/authService';
 import {getActorNavigation,getActorWorkspace,isInternalStaffRole} from '../../utils/managementConfig';
 import {NotificationBell} from '../notifications/NotificationBell';
 
-const icons={calendar:Calendar,file:FileText,users:Users,clinic:Building2,nurse:HeartPulse,doctor:Stethoscope};
+const icons={overview:LayoutDashboard,calendar:Calendar,file:FileText,users:Users,clinic:Building2,nurse:HeartPulse,doctor:Stethoscope};
 export default function DashboardLayout({children}:{children:ReactNode}){
   const navigate=useNavigate();const location=useLocation();const user=useCurrentUser();
   const {drawerRef,buttonRef,...menu}=useDashboardMenu();
@@ -26,8 +26,8 @@ export default function DashboardLayout({children}:{children:ReactNode}){
         {navigation.group&&<p className="pb-1 pt-5 text-[11px] font-bold uppercase tracking-wide text-slate-400">{navigation.group}</p>}
         {navigation.items.map(item=>{
           const Icon=icons[item.icon];
-          return <Link key={item.path} to={item.path} aria-current={location.pathname.startsWith(item.path)?'page':undefined}
-            className={`flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-semibold no-underline ${location.pathname.startsWith(item.path)?'bg-sky-100 text-sky-600':'text-slate-500 hover:bg-slate-50'}`}><Icon size={18}/>{item.label}</Link>;
+          return <Link key={item.path} to={item.path} aria-current={location.pathname===item.path?'page':undefined}
+            className={`flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-semibold no-underline ${location.pathname===item.path?'bg-sky-100 text-sky-600':'text-slate-500 hover:bg-slate-50'}`}><Icon size={18}/>{item.label}</Link>;
         })}
       </nav>
       <div className="shrink-0 border-t border-slate-200 bg-white p-5">

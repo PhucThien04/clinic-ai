@@ -7,8 +7,6 @@ import {
   Calendar,
   Clock,
   User,
-  CheckCircle2,
-  AlertCircle,
   Stethoscope,
   Check,
   Lock,
@@ -32,13 +30,11 @@ export default function PatientAppointments(): React.JSX.Element {
     liDoKham,
     setLiDoKham,
     filterKeyword,
-    status,
     loading,
     handleBooking,
     cancelAppointment,
-    cancelStatus,
     canEditAppointment, editingAppointment, editSchedules, editScheduleId, setEditScheduleId,
-    editReason, setEditReason, editError, openEditAppointment, closeEditAppointment, saveAppointment,
+    editReason, setEditReason, openEditAppointment, closeEditAppointment, saveAppointment,
     getAppointmentTiming,
   } = booking;
 
@@ -54,18 +50,7 @@ export default function PatientAppointments(): React.JSX.Element {
         </div>
 
         {preferredDoctor&&<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-800"><p>Đang ưu tiên ca còn trống của bác sĩ đã điều trị. Nếu chưa có ca phù hợp, bạn có thể xem bác sĩ khác hoặc liên hệ phòng khám.</p><button type="button" onClick={clearDoctorPreference} className="shrink-0 font-semibold underline">Xem tất cả bác sĩ</button></div>}
-        {status.msg && (
-          <div
-            className={`flex items-center gap-2 px-4 py-3 rounded-lg border border-transparent ${status.type === "success" ? "bg-emerald-100 text-emerald-800 border-emerald-200" : "bg-red-100 text-red-800 border-red-200"}`}
-          >
-            {status.type === "success" ? (
-              <CheckCircle2 size={18} />
-            ) : (
-              <AlertCircle size={18} />
-            )}
-            <span className="text-[14px] font-semibold">{status.msg}</span>
-          </div>
-        )}
+
 
         <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="text-[18px] text-slate-800 mb-4 flex items-center gap-2">
@@ -106,10 +91,20 @@ export default function PatientAppointments(): React.JSX.Element {
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="text-[18px] text-slate-800 mb-4 flex items-center gap-2">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">          <h2 className="text-[18px] text-slate-800 mb-4 flex items-center gap-2">
             <Calendar size={20} color="#0d9488" /> Bước 2: Chọn Ngày & Khung Giờ
             Trực
-          </h2>
+          </h2>          <div className="flex flex-wrap items-center justify-end gap-3">
+            {booking.selectedSchedule&&<p className="text-sm text-teal-700">Đã chọn: {booking.selectedSchedule.GioBatDau.slice(0,5)} – {booking.selectedSchedule.GioKetThuc.slice(0,5)} · {formatDate(booking.selectedSchedule.NgayLamViec)} · BS. {booking.selectedSchedule.TenBacSi}</p>}
+            <button
+              type="button"
+              disabled={loading || !selectedScheduleId}
+              onClick={handleBooking}
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-sky-600 px-7 py-3 text-sm font-semibold text-white transition-colors hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {loading ? "Đang xử lý..." : "Xác Nhận Đặt Lịch"}
+            </button>
+          </div></div>
 
           <BookingScheduleFilters booking={booking}/>
 
@@ -167,16 +162,7 @@ export default function PatientAppointments(): React.JSX.Element {
             )}
           </div>
 
-          <div className="mt-6 flex justify-end border-t border-slate-200 pt-5">
-            <button
-              type="button"
-              disabled={loading || !selectedScheduleId}
-              onClick={handleBooking}
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-sky-600 px-7 py-3 text-sm font-semibold text-white transition-colors hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {loading ? "Đang xử lý..." : "Xác Nhận Đặt Lịch"}
-            </button>
-          </div>
+
         </div>
 
         <div>
@@ -189,8 +175,6 @@ export default function PatientAppointments(): React.JSX.Element {
           ) : (
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
               {filteredAppointments.map((apt) => {
-                const showCancelStatus =
-                  cancelStatus.id === apt.IdChiTietLD && cancelStatus.msg;
                 const timing=getAppointmentTiming(apt);
                 const canCancel =
                   apt.TrangThai === "Đã đặt" || apt.TrangThai === "Chờ duyệt";
@@ -230,14 +214,7 @@ export default function PatientAppointments(): React.JSX.Element {
                     </div>
 
                     {timing.cutoff&&<p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm leading-6 text-amber-900">{cancellationCutoffMessage}</p>}
-                    {showCancelStatus && (
-                      <div
-                        role={cancelStatus.type === "error" ? "alert" : "status"}
-                        className={`text-[12px] p-2 rounded mt-2 ${cancelStatus.type === "success" ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"}`}
-                      >
-                        {cancelStatus.msg}
-                      </div>
-                    )}
+
 
                     <div className="text-[15px] font-bold text-slate-900 flex items-center gap-1.5">
                       <Calendar size={16} color="#0284c7" /> Ngày:{" "}
@@ -282,7 +259,7 @@ export default function PatientAppointments(): React.JSX.Element {
                 <textarea maxLength={255} value={editReason} onChange={event => setEditReason(event.target.value)}
                   className="mt-2 min-h-24 w-full rounded-lg border border-slate-200 p-2.5 focus:border-sky-600" />
               </label>
-              {editError && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{editError}</p>}
+
               <div className="flex justify-end gap-3">
                 <button type="button" onClick={closeEditAppointment} disabled={loading}
                   className="rounded-lg border border-slate-200 px-4 py-2 text-slate-700 disabled:opacity-50">Đóng</button>

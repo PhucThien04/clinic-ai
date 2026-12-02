@@ -15,7 +15,7 @@ export function useClinicManagement(){
   const [searchParams,setSearchParams]=useSearchParams();
   const [analyticsVersion,setAnalyticsVersion]=useState(0);
   const requestedTab=searchParams.get('tab')||(searchParams.has('serviceId')?'services':searchParams.has('eventId')?'events':'info');const tab=requestedTab==='services'||requestedTab==='events'||requestedTab==='analytics'?requestedTab:'info';
-  const [uploadingMedia,setUploadingMedia]=useState(false);const action=useManagementAction();const {setError,setMessage}=action;const [loading,setLoading]=useState(false);
+  const [uploadingMedia,setUploadingMedia]=useState(false);const action=useManagementAction();const {setError}=action;const [loading,setLoading]=useState(false);
   const [info,setInfo]=useState(emptyInfo);const [services,setServices]=useState<ClinicService[]>([]);const [events,setEvents]=useState<ClinicEvent[]>([]);
   const servicePagination=usePagination(services,15);
   const eventPagination=usePagination(events,10);
@@ -45,7 +45,7 @@ export function useClinicManagement(){
     if(!window.confirm('Xóa sự kiện này?'))return;
     if(await action.runAction(()=>clinicManageService.deleteEvent(id),'Đã xóa sự kiện.'))await load();
   };
-  useEffect(()=>{let active=true;queueMicrotask(()=>{if(active){setFormOpen(false);setEditingId(null);setError('');setMessage('');}});return()=>{active=false;};},[tab,setError,setMessage]);
+  useEffect(()=>{let active=true;queueMicrotask(()=>{if(active){setFormOpen(false);setEditingId(null);setError('');}});return()=>{active=false;};},[tab,setError]);
   const switchTab=(tab:string)=>{const params=new URLSearchParams(searchParams);if(tab==='info')params.delete('tab');else params.set('tab',tab);setSearchParams(params);};
   return {...action,serviceNotification,eventNotification,servicePagination,eventPagination,analyticsVersion,uploadingMedia,setUploadingMedia,deleteService,deleteEvent,tab,switchTab,loading,info,services,events,serviceForm,eventForm,editingId,formOpen,setFormOpen,changeInfo,changeService,changeEvent,openService,openEvent,saveInfo,saveService,saveEvent,load};
 }

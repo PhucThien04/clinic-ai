@@ -24,10 +24,10 @@ export function ManagementForm({title,fields,values,onChange,onSubmit,saving,onC
     </fieldset></form>
   </section>;
 }
-export function ManagementMessages({error,message,loading}:{error:string;message:string;loading:boolean}){
+export function ManagementMessages({error,loading}:{error:string;loading:boolean}){
   return <>{loading&&<p role="status" className="text-sm text-slate-500">Đang tải dữ liệu...</p>}
     {error&&<p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{error}</p>}
-    {message&&<p role="status" className="rounded-lg bg-teal-50 p-3 text-sm text-teal-800">{message}</p>}</>;
+    </>;
 }
 export function ManagementTabs({tabs,value,onChange,disabled}:{tabs:{value:string;label:string}[];value:string;onChange:(value:string)=>void;disabled?:boolean}){
   return <div className="flex flex-wrap gap-2">{tabs.map(tab=><button key={tab.value} type="button" disabled={disabled} onClick={()=>onChange(tab.value)}

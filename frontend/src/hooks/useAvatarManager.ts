@@ -1,3 +1,4 @@
+import {showToast} from '../utils/toastBus';
 import {useEffect,useRef,useState} from 'react';
 import type {PointerEvent,KeyboardEvent} from 'react';
 import {uploadService} from '../services/uploadService';
@@ -20,9 +21,9 @@ export function useAvatarManager(currentUrl:string|null|undefined,onSaved:(url:s
   },[]);
   const run=async(action:()=>Promise<void>)=>{
     if(locked.current)return;locked.current=true;setBusy(true);setError('');
-    try{await action();}catch(error){if(active.current)setError(clinicalError(error));}finally{locked.current=false;if(active.current)setBusy(false);}
+    try{await action();}catch(error){if(active.current)showToast(clinicalError(error),'error');}finally{locked.current=false;if(active.current)setBusy(false);}
   };
-  const persist=async(url:string|null)=>{const profile=await profileService.saveAvatar(url);authService.updateCurrentUser(profile);onSaved(profile.AnhDaiDien);};
+  const persist=async(url:string|null)=>{const profile=await profileService.saveAvatar(url);authService.updateCurrentUser(profile);onSaved(profile.AnhDaiDien);showToast(url?'Đã cập nhật ảnh đại diện.':'Đã xóa ảnh đại diện.');};
   const selectAvatar=(image:AvatarImage)=>run(()=>persist(image.url));
   const removeAvatar=()=>run(async()=>{
     if(!currentUrl||!window.confirm('Xóa ảnh đại diện và file ảnh trên Cloudinary?'))return;
@@ -31,7 +32,7 @@ export function useAvatarManager(currentUrl:string|null|undefined,onSaved:(url:s
   const deleteImage=(image:AvatarImage)=>run(async()=>{
     if(!window.confirm('Xóa vĩnh viễn ảnh này khỏi thư viện?'))return;
     if(image.url===currentUrl)await persist(null);else {
-      await uploadService.deleteImage({publicId:image.publicId});
+      await uploadService.deleteImage({publicId:image.publicId});showToast('Đã xóa ảnh khỏi thư viện.');
       const profile=await profileService.get();authService.updateCurrentUser(profile);onSaved(profile.AnhDaiDien);
     }
     setImages(items=>items.filter(item=>item.publicId!==image.publicId));

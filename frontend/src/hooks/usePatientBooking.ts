@@ -1,3 +1,4 @@
+import {showToast} from '../utils/toastBus';
 import type {FormEvent} from 'react';
 import {getApiErrorMessage} from '../utils/apiErrors';
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
@@ -65,20 +66,12 @@ export const usePatientBooking = () => {
   const [selectedProfile, setSelectedProfile] = useState<string>("");
   const [liDoKham, setLiDoKham] = useState<string>("");
 
-  const [status, setStatus] = useState<{
-    type: "success" | "error" | "";
-    msg: string;
-  }>({ type: "", msg: "" });
-  const [cancelStatus, setCancelStatus] = useState<{
-    id: string;
-    type: "success" | "error";
-    msg: string;
-  }>({ id: "", type: "success", msg: "" });
+  const notifyStatus=({type,msg}:{type:string;msg:string})=>{if(msg)showToast(msg,type==='success'?'success':type==='warning'?'warning':'error');};
   const [loading, setLoading] = useState<boolean>(false);
   const [editingAppointment, setEditingAppointment] = useState<AppointmentItem | null>(null);
   const [editScheduleId, setEditScheduleId] = useState('');
   const [editReason, setEditReason] = useState('');
-  const [editError, setEditError] = useState('');
+  const notifyEditError=(message:string)=>{if(message)showToast(message,'warning');};
 
   const bookingParams=new URLSearchParams(location.search);
   const preferredDoctor=bookingParams.get('doctorId')||'';
@@ -136,7 +129,7 @@ export const usePatientBooking = () => {
       setProfiles(profData);
       setSelectedProfile(previous=>previous||profData[0]?.IdHoSoBenhNhan||'');
     } catch (err) {
-      setStatus({type:'error',msg:getApiErrorMessage(err,'Không thể tải dữ liệu đặt lịch. Vui lòng thử lại.')});
+      notifyStatus({type:'error',msg:getApiErrorMessage(err,'Không thể tải dữ liệu đặt lịch. Vui lòng thử lại.')});
     }
   },[currentUserId]);
 
@@ -186,14 +179,12 @@ export const usePatientBooking = () => {
   const handleBooking = async (e: FormEvent) => {
     e.preventDefault();
     if (!effectiveScheduleId || !selectedProfile) {
-      setStatus({
-        type: "error",
+      notifyStatus({
+        type: "warning",
         msg: "Vui lòng chọn ca khám và hồ sơ bệnh nhân!",
       });
       return;
     }
-
-    setStatus({ type: "", msg: "" });
     setLoading(true);
 
     try {
@@ -203,11 +194,11 @@ export const usePatientBooking = () => {
         LiDoKham: liDoKham,
       });
 
-      setStatus({ type: "success", msg: "Đặt lịch khám thành công!" });
+      notifyStatus({ type: "success", msg: "Đặt lịch khám thành công!" });
       setSelectedScheduleId("");
       fetchData();
     } catch (err: unknown) {
-      setStatus({
+      notifyStatus({
         type: "error",
         msg: getApiErrorMessage(err,"Lỗi khi đặt lịch khám!"),
       });
@@ -227,7 +218,7 @@ export const usePatientBooking = () => {
     setEditingAppointment(appointment);
     setEditScheduleId(appointment.IdLichLamViec || '');
     setEditReason(appointment.LiDoKham || '');
-    setEditError('');
+
   };
 
   const closeEditAppointment = () => { if (!loading) setEditingAppointment(null); };
@@ -235,18 +226,18 @@ export const usePatientBooking = () => {
   const saveAppointment = async (event: FormEvent) => {
     event.preventDefault();
     if (!editingAppointment || !editScheduleId) return;
-    if(!appointmentTiming(editingAppointment,Date.now()).canModify){setEditError(cancellationCutoffMessage);return;}
+    if(!appointmentTiming(editingAppointment,Date.now()).canModify){notifyEditError(cancellationCutoffMessage);return;}
     setLoading(true);
-    setEditError('');
+
     try {
       await appointmentService.updateAppointment(editingAppointment.IdChiTietLD, {
         IdLichLamViec: editScheduleId, LiDoKham: editReason,
       });
       setEditingAppointment(null);
-      setStatus({ type: 'success', msg: 'Cập nhật lịch khám thành công!' });
+      notifyStatus({ type: 'success', msg: 'Cập nhật lịch khám thành công!' });
       await fetchData();
     } catch (error: unknown) {
-      setEditError(isAxiosError<{ error?: string }>(error)
+      notifyEditError(isAxiosError<{ error?: string }>(error)
         ? getApiErrorMessage(error,'Không thể đổi lịch. Vui lòng thử lại.')
         : 'Không thể đổi lịch. Vui lòng thử lại.');
     } finally {
@@ -256,7 +247,7 @@ export const usePatientBooking = () => {
 
   const cancelAppointment = async (idChiTietLD: string) => {
     const appointment=appointments.find(row=>row.IdChiTietLD===idChiTietLD);
-    if(!appointment||!appointmentTiming(appointment,Date.now()).canModify){setCancelStatus({id:idChiTietLD,type:'error',msg:cancellationCutoffMessage});return;}
+    if(!appointment||!appointmentTiming(appointment,Date.now()).canModify){notifyStatus({type:'warning',msg:cancellationCutoffMessage});return;}
     if (
       !window.confirm(
         "Bạn có chắc chắn muốn hủy lịch hẹn này không? (Lưu ý: Chỉ cho phép hủy trước 6 tiếng)",
@@ -266,28 +257,22 @@ export const usePatientBooking = () => {
     }
 
     setLoading(true);
-    setCancelStatus({ id: idChiTietLD, type: "success", msg: "" });
 
     try {
       await appointmentService.cancelAppointment(idChiTietLD);
-      setCancelStatus({
-        id: idChiTietLD,
+      notifyStatus({
         type: "success",
         msg: "Hủy lịch thành công!",
       });
       fetchData();
     } catch (err: unknown) {
-      setCancelStatus({
-        id: idChiTietLD,
+      notifyStatus({
         type: "error",
         msg: getCancellationErrorMessage(err),
       });
     } finally {
       setLoading(false);
-      setTimeout(
-        () => setCancelStatus({ id: "", type: "success", msg: "" }),
-        6000,
-      );
+
     }
   };
 
@@ -302,6 +287,7 @@ export const usePatientBooking = () => {
     serviceFilterEmpty:!!serviceFilter&&!relevantSchedules.length,today:getVietnamToday(),
     getAppointmentTiming:(appointment:AppointmentItem)=>appointmentTiming(appointment,now),
     appointmentTab,setAppointmentTab,appointmentStatusTabs,filteredAppointments,
+    selectedSchedule:schedules.find(row=>row.IdLichLamViec===effectiveScheduleId),
     profiles,
     availableDates,
     filteredSchedules,
@@ -315,12 +301,10 @@ export const usePatientBooking = () => {
     liDoKham,
     setLiDoKham,
     filterKeyword:serviceFilter,
-    status,
     loading,
     handleBooking,
     cancelAppointment,
-    cancelStatus,
     canEditAppointment, editingAppointment, editSchedules, editScheduleId, setEditScheduleId,
-    editReason, setEditReason, editError, openEditAppointment, closeEditAppointment, saveAppointment,
+    editReason, setEditReason, openEditAppointment, closeEditAppointment, saveAppointment,
   };
 };

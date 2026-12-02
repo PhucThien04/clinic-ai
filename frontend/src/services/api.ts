@@ -1,3 +1,4 @@
+import {showToast} from '../utils/toastBus';
 import axios from 'axios';
 
 const API = axios.create({
@@ -21,6 +22,6 @@ API.interceptors.request.use((config) => {
 export default API;
 // Mọi ghi dữ liệu thành công đều thông báo cho chuông tải lại, không đặt API vào Component.
 API.interceptors.response.use(response=>{
-  if(['post','put','patch','delete'].includes(response.config.method?.toLowerCase()||''))window.dispatchEvent(new Event('notifications-changed'));
+  if(['post','put','patch','delete'].includes(response.config.method?.toLowerCase()||'')){window.dispatchEvent(new Event('notifications-changed'));if(response.config.url?.startsWith('/patients/'))showToast(response.data?.message||'Đã cập nhật hồ sơ sức khỏe.');}
   return response;
 });

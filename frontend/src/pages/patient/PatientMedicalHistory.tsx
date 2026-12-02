@@ -1,15 +1,11 @@
 import {hasRecordedVitals,nurseRecorderName} from '../../utils/vitalRecorder';
-import type {PatientProfile} from '../../hooks/usePatientHistory';
 import {VitalSignsChart} from '../../components/clinical/VitalSignsChart';
 import {ExamPrintSheet} from '../../components/clinical/ExamPrintSheet';
 import {stripOdontogramMarker} from '../../utils/odontogramUtils';
 import {vitalInputs} from '../../utils/clinicalExamUtils';
-import React, { useState } from "react";
+import type React from "react";
 import DashboardLayout from "../../components/DashboardLayout/DashboardLayout";
-import {
-  usePatientHistory,
-  type ChronicDiseaseRecord,
-} from "../../hooks/usePatientHistory";
+import {usePatientHistoryForms} from '../../hooks/usePatientHistoryForms';
 import {
   User,
   Users,
@@ -27,165 +23,7 @@ import {
 
 
 export default function PatientMedicalHistory(): React.JSX.Element {
-  const {
-    profiles,
-    chronicDiseases,
-    examHistory,
-    notification,detailsError,
-    selectedProfileId,
-    setSelectedProfileId,
-    loading,
-    currentUser,
-    addRelativeProfile,
-    updateRelativeProfile,
-    deleteProfile,
-    addMedicalHistory,
-    updateMedicalHistory,
-    deleteMedicalHistory,
-  } = usePatientHistory();
-
-  // Modal Người thân
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isEditingRelative, setIsEditingRelative] = useState(false);
-  const [selectedRelativeId, setSelectedRelativeId] = useState<string>("");
-  const [formData, setFormData] = useState({
-    HoTen: "",
-    MoiQuanHe: "Cha",
-    CCCD: "",
-    NgaySinh: "",
-    GioiTinh: "Nam",
-    SoDienThoai: "",
-    DiaChi: "",
-  });
-
-  // Modal Bệnh nền (Thêm & Sửa)
-  const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
-  const [editingHistoryId, setEditingHistoryId] = useState<string | null>(null);
-  const [historyData, setHistoryData] = useState({
-    TenBenh: "",
-    MoTa: "",
-    ThoiDiemMac: "",
-    TrangThai: "Đang điều trị",
-  });
-
-  const [errorMsg, setErrorMsg] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-
-  // --- Xử lý Hồ sơ người thân ---
-  const handleOpenAddRelative = () => {
-    setIsEditingRelative(false);
-    setErrorMsg("");
-    setFormData({
-      HoTen: "",
-      MoiQuanHe: "Cha",
-      CCCD: "",
-      NgaySinh: "",
-      GioiTinh: "Nam",
-      SoDienThoai: "",
-      DiaChi: "",
-    });
-    setIsModalOpen(true);
-  };
-
-  const handleOpenEditRelative = (profile: PatientProfile) => {
-    setIsEditingRelative(true);
-    setErrorMsg("");
-    setSelectedRelativeId(
-      profile.IdThongTinNguoiThan || profile.IdHoSoBenhNhan,
-    );
-    setFormData({
-      HoTen: profile.HoTen || "",
-      MoiQuanHe: profile.MoiQuanHe || "Cha",
-      CCCD: profile.CCCD || "",
-      NgaySinh: profile.NgaySinh ? profile.NgaySinh.split("T")[0] : "",
-      GioiTinh: profile.GioiTinh || "Nam",
-      SoDienThoai: profile.SoDienThoai || "",
-      DiaChi: profile.DiaChi || "",
-    });
-    setIsModalOpen(true);
-  };
-
-  const handleDeleteProfile = async (id: string, isSelf: boolean) => {
-    if (isSelf) return;
-    if (
-      window.confirm("Bạn có chắc chắn muốn xóa hồ sơ người thân này không?")
-    ) {
-      const res = await deleteProfile(id);
-      if (!res.success) alert(res.error);
-    }
-  };
-
-  const handleSubmitRelative = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMsg("");
-    setSubmitting(true);
-
-    const res = isEditingRelative
-      ? await updateRelativeProfile({
-          IdThongTinNguoiThan: selectedRelativeId,
-          ...formData,
-        })
-      : await addRelativeProfile(formData);
-
-    setSubmitting(false);
-    if (res.success) {
-      setIsModalOpen(false);
-    } else {
-      setErrorMsg(res.error || "Có lỗi xảy ra");
-    }
-  };
-
-  // --- Xử lý Bệnh nền (Thêm & Cập nhật) ---
-  const handleOpenAddHistory = () => {
-    setEditingHistoryId(null);
-    setHistoryData({
-      TenBenh: "",
-      MoTa: "",
-      ThoiDiemMac: "",
-      TrangThai: "Đang điều trị",
-    });
-    setIsHistoryModalOpen(true);
-  };
-
-  const handleOpenEditHistory = (item: ChronicDiseaseRecord) => {
-    setEditingHistoryId(item.IdTienSuBenh);
-    setHistoryData({
-      TenBenh: item.TenBenh || "",
-      MoTa: item.MoTa || "",
-      ThoiDiemMac: item.ThoiDiemMac ? item.ThoiDiemMac.split("T")[0] : "",
-      TrangThai: item.TrangThai || "Đang điều trị",
-    });
-    setIsHistoryModalOpen(true);
-  };
-
-  const handleSubmitHistory = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitting(true);
-    const res = editingHistoryId
-      ? await updateMedicalHistory(editingHistoryId, historyData)
-      : await addMedicalHistory(historyData);
-    setSubmitting(false);
-
-    if (res.success) {
-      setIsHistoryModalOpen(false);
-      setEditingHistoryId(null);
-      setHistoryData({
-        TenBenh: "",
-        MoTa: "",
-        ThoiDiemMac: "",
-        TrangThai: "Đang điều trị",
-      });
-    } else {
-      alert(res.error);
-    }
-  };
-
-  const handleDeleteHistory = async (idTienSu: string) => {
-    if (window.confirm("Bạn có chắc muốn xóa thông tin bệnh nền này không?")) {
-      const res = await deleteMedicalHistory(idTienSu);
-      if (!res.success) alert(res.error);
-    }
-  };
+  const {profiles,chronicDiseases,examHistory,notification,detailsError,selectedProfileId,setSelectedProfileId,loading,currentUser,isModalOpen,setIsModalOpen,isEditingRelative,formData,setFormData,isHistoryModalOpen,setIsHistoryModalOpen,editingHistoryId,historyData,setHistoryData,submitting,handleOpenAddRelative,handleOpenEditRelative,handleDeleteProfile,handleSubmitRelative,handleOpenAddHistory,handleOpenEditHistory,handleSubmitHistory,handleDeleteHistory}=usePatientHistoryForms();
 
   return (
     <DashboardLayout>
@@ -469,7 +307,7 @@ export default function PatientMedicalHistory(): React.JSX.Element {
             </div>
 
             <form onSubmit={handleSubmitRelative}>
-              {errorMsg && <div className="bg-red-100 [color:#991b1b] p-[10px] rounded-[6px] [font-size:0.875rem] mb-[14px]">{errorMsg}</div>}
+
 
               <div className="mb-[14px] [&_label]:block [&_label]:[font-size:0.875rem] [&_label]:font-medium [&_label]:text-slate-700 [&_label]:mb-[6px] [&_input]:w-full [&_input]:[padding:10px_12px] [&_input]:[border:1px_solid_#cbd5e1] [&_input]:rounded-[8px] [&_input]:[font-size:0.95rem] [&_input]:[outline:none] [&_input]:box-border [&_select]:w-full [&_select]:[padding:10px_12px] [&_select]:[border:1px_solid_#cbd5e1] [&_select]:rounded-[8px] [&_select]:[font-size:0.95rem] [&_select]:[outline:none] [&_select]:box-border [&_input:focus]:border-sky-600 [&_input:focus]:[box-shadow:0_0_0_2px_rgba(2,_132,_199,_0.15)] [&_select:focus]:border-sky-600 [&_select:focus]:[box-shadow:0_0_0_2px_rgba(2,_132,_199,_0.15)]">
                 <label>Họ và tên người thân (*)</label>

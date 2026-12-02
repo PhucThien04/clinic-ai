@@ -39,6 +39,7 @@ export const authService = {
   },
 
   logout: () => {
+    // Chỉ kết thúc session; giữ clinic_notif_read_* và clinic_notif_seen_at_* trong localStorage.
     sessionStorage.removeItem('token');
     sessionStorage.removeItem('user');
     window.dispatchEvent(new Event('auth-user-updated'));

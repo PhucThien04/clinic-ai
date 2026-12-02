@@ -27,19 +27,19 @@ export function useStaffWorkspace(){
   }catch(error){if(current===requestId.current)setError(clinicalError(error));}finally{if(current===requestId.current)setLoading(false);}},[setError]);
   const invalidate=useCallback(()=>{requestId.current++;},[]);
   useEffect(()=>{let active=true;queueMicrotask(()=>{if(active)void load();});return()=>{active=false;invalidate();};},[load,invalidate,location.key]);
-  const appointmentView=useMemo(()=>staffAppointmentView(appointments,date,search,status),[appointments,date,search,status]);
+  const appointmentView=useMemo(()=>staffAppointmentView(appointments,date,search,status,selectedDoctor),[appointments,date,search,status,selectedDoctor]);
   const filteredAppointments=appointmentView.items;
-  const appointmentPagination=usePagination(filteredAppointments,10,JSON.stringify([date,status,search]));
+  const appointmentPagination=usePagination(filteredAppointments,10,JSON.stringify([date,status,search,selectedDoctor]));
   const availableScheduleDates=useMemo(()=>Array.from(new Set([getVietnamToday(),scheduleDate,...schedules.map(row=>row.NgayLamViec)])).sort(),[schedules,scheduleDate]);
   const scheduleDoctors=useMemo(()=>Array.from(new Map([...resources.doctors.map(row=>({id:row.IdTaiKhoan,name:row.HoTen})),...schedules.map(row=>({id:row.IdBacSi,name:row.TenBacSi}))].map(row=>[row.id,row])).values()).sort((a,b)=>a.name.localeCompare(b.name)),[resources.doctors,schedules]);
-  const filteredSchedules=useMemo(()=>staffScheduleView(schedules,scheduleDate,search,selectedDoctor),[schedules,scheduleDate,search,selectedDoctor]);
+  const filteredSchedules=useMemo(()=>staffScheduleView(schedules,scheduleDate,selectedDoctor),[schedules,scheduleDate,selectedDoctor]);
   const appointmentNotification=useNotificationHighlight({param:'appointmentId',ids:filteredAppointments.map(row=>row.IdChiTietLD),ready:!loading,enabled:tab==='appointments',pageSize:10,currentPage:appointmentPagination.currentPage,onPageChange:appointmentPagination.onPageChange});
   const scheduleNotification=useNotificationHighlight({param:'scheduleId',ids:filteredSchedules.map(row=>row.IdLichLamViec),ready:!loading,enabled:tab==='schedules'});
   const targetDate=scheduleNotification.params.date||schedules.find(row=>row.IdLichLamViec===scheduleNotification.targetId)?.NgayLamViec||'';
   useEffect(()=>{
     let active=true;
     queueMicrotask(()=>{if(!active)return;
-      if(appointmentNotification.targetId){setTab('appointments');setDate('');setStatus('');setSearch('');}
+      if(appointmentNotification.targetId){setTab('appointments');setSelectedDoctor('');setDate('');setStatus('');setSearch('');}
       else if(scheduleNotification.targetId||scheduleNotification.params.tab==='schedules'){
         setTab('schedules');setSearch('');setSelectedDoctor('');if(targetDate)setScheduleDate(targetDate);
       }else if(appointmentNotification.params.tab==='appointments')setTab('appointments');

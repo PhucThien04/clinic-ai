@@ -4,19 +4,24 @@ import {authService} from '../services/authService';
 import {notificationService} from '../services/notificationService';
 import type {Notification} from '../services/notificationService';
 import {useNotificationPosition} from './useNotificationPosition';
-import {mergeReadNotificationIds} from '../utils/notificationReadState';
+import {mergeReadNotificationIds,stableReadId} from '../utils/notificationReadState';
 
-function readIds(key:string):string[]{
-  try{const value:unknown=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(value)?value.filter((id):id is string=>typeof id==='string').slice(-1000):[];}catch{return [];}
+function readIds(key:string,legacyKey:string,role:string):string[]{
+  try{const value:unknown=JSON.parse(localStorage.getItem(key)||localStorage.getItem(legacyKey)||'[]');return Array.isArray(value)?value.filter((id):id is string=>typeof id==='string').map(id=>stableReadId(id,role)).slice(-1000):[];}catch{return [];}
 }
+function readSeenAt(key:string){try{const value=Number(localStorage.getItem(key)||0);return Number.isFinite(value)?value:0;}catch{return 0;}}
 export function useNotifications(placement:'header'|'sidebar'='header'){
   const user=authService.getCurrentUser();
-  const accountId:string=user?.IdTaiKhoan||'';
+  const accountId:string=user?.IdTaiKhoan?.trim()||'';
   const role:string=user?.VaiTro||'';
-  const key=`clinic-notifications:read:${accountId}`;
+  const key=`clinic_notif_read_${accountId}`;
+  const legacyKey=`clinic-notifications:read:${user?.IdTaiKhoan||''}`;
+  const seenKey=`clinic_notif_seen_at_${accountId}`;
+  const [,setSeenVersion]=useState(0);
+  const seenAt=readSeenAt(seenKey);
   const location=useLocation();const navigate=useNavigate();
   const [data,setData]=useState<{accountId:string;role:string;items:Notification[]}>({accountId:'',role:'',items:[]});
-  const [read,setRead]=useState<{key:string;ids:string[]}>(()=>({key,ids:readIds(key)}));
+  const [read,setRead]=useState<{key:string;ids:string[]}>(()=>({key,ids:readIds(key,legacyKey,role)}));
   const [openKey,setOpenKey]=useState<string|null>(null);
   const panelKey=JSON.stringify([accountId,role,location.pathname,location.search]);const open=openKey===panelKey;
   const setOpen=useCallback((value:boolean)=>setOpenKey(value?panelKey:null),[panelKey,setOpenKey]);const [loading,setLoading]=useState(false);const [error,setError]=useState('');
@@ -26,7 +31,8 @@ export function useNotifications(placement:'header'|'sidebar'='header'){
   const panelRef=useRef<HTMLElement>(null);
   const panelPosition=useNotificationPosition(open,placement,buttonRef,panelRef);
   const notifications=data.accountId===accountId&&data.role===role?data.items:[];
-  const readSet=new Set(read.key===key?read.ids:readIds(key));
+  const readSet=new Set(read.key===key?read.ids:readIds(key,legacyKey,role));
+  for(const item of notifications){if(item.timestamp&&Date.parse(item.timestamp)<=seenAt)readSet.add(item.id);}
   useEffect(()=>{
     if(!accountId)return;
     const controller=new AbortController();let pending=false;let queued=false;let debounce:number|undefined;
@@ -44,9 +50,9 @@ export function useNotifications(placement:'header'|'sidebar'='header'){
     return()=>{controller.abort();window.clearInterval(timer);window.clearTimeout(debounce);window.removeEventListener('notifications-changed',changed);refreshRef.current=()=>{};};
   },[accountId,role,location.pathname,location.search]);
   useEffect(()=>{
-    const sync=(event:StorageEvent)=>{if(event.key===key)setRead({key,ids:readIds(key)});};
+    const sync=(event:StorageEvent)=>{if(event.key===key||event.key===seenKey){setRead({key,ids:readIds(key,legacyKey,role)});setSeenVersion(value=>value+1);}};
     window.addEventListener('storage',sync);return()=>window.removeEventListener('storage',sync);
-  },[key]);
+  },[key,seenKey,legacyKey,role]);
   useEffect(()=>{
     if(!open)return;
     const timer=window.setInterval(()=>setNow(Date.now()),30000);
@@ -56,11 +62,11 @@ export function useNotifications(placement:'header'|'sidebar'='header'){
     return()=>{window.clearInterval(timer);document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape);};
   },[open,setOpen]);
   const markRead=useCallback((ids:string[])=>{
-    if(!accountId||!ids.length)return;
-    const merged=mergeReadNotificationIds(readIds(key),read.key===key?read.ids:[],ids);
+    if(!accountId)return;
+    const merged=mergeReadNotificationIds(readIds(key,legacyKey,role),read.key===key?read.ids:[],ids);
     setRead({key,ids:merged});
-    try{localStorage.setItem(key,JSON.stringify(merged));}catch{/* Giữ trạng thái trong phiên khi storage không khả dụng. */}
-  },[accountId,key,read,setRead]);
+    try{localStorage.setItem(key,JSON.stringify(merged));localStorage.setItem(seenKey,String(Date.now()));setSeenVersion(value=>value+1);}catch{/* Giữ trạng thái trong phiên khi storage không khả dụng. */}
+  },[accountId,key,seenKey,legacyKey,role,read,setRead,setSeenVersion]);
   const unseenSignature=JSON.stringify(notifications.filter(item=>!readSet.has(item.id)).map(item=>item.id));
   useEffect(()=>{
     const ids=JSON.parse(unseenSignature) as string[];

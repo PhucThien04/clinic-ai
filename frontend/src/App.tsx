@@ -1,3 +1,5 @@
+const Overview=lazy(()=>import('./pages/Overview'));
+import {ToastViewport} from './components/common/ToastViewport';
 import React,{lazy,Suspense} from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import {PublicAccess} from "./components/common/PublicAccess";
@@ -7,7 +9,7 @@ import Login from "./pages/auth/Login";
 import NurseExam from "./pages/nurse/NurseExam";
 import ServicesPage from "./pages/home/ServicesPage/ServicesPage";
 import EventsPage from "./pages/home/EventsPage/EventsPage";
-import Profile from "./pages/auth/Profile";
+const Profile=lazy(()=>import('./pages/auth/Profile'));
 import PatientAppointments from "./pages/patient/PatientAppointments";
 import StaffWorkspace from './pages/staff/StaffWorkspace';
 import AdminUsers from './pages/admin/AdminUsers';
@@ -19,7 +21,11 @@ const ClinicManagement=lazy(()=>import('./pages/owner/ClinicManagement'));
 export default function App(): React.JSX.Element {
   return (
     <Router>
-      <Routes>
+      <ToastViewport/>
+      <Suspense fallback={<p role="status" className="p-6 text-sky-600">Đang tải...</p>}><Routes>
+        {([['doctor','Bác sĩ'],['nurse','Y tá'],['staff','Nhân viên'],['admin','Admin'],['owner','Chủ phòng khám']] as const).map(([actor,role])=><Route key={actor} path={`/${actor}/overview`} element={<ClinicalAccess roles={[role]}><Overview key={actor}/></ClinicalAccess>}/>)}
+        <Route path="/doctor/history" element={<ClinicalAccess roles={['Bác sĩ']}><Suspense fallback={<p>Đang tải lịch sử...</p>}><DoctorExam key="history"/></Suspense></ClinicalAccess>}/>
+        <Route path="/nurse/history" element={<ClinicalAccess roles={['Y tá']}><NurseExam key="history"/></ClinicalAccess>}/>
         {/* Các trang Public sử dụng Main Layout (Header/Footer) */}
         <Route
           path="/"
@@ -73,7 +79,7 @@ export default function App(): React.JSX.Element {
         <Route path="/staff" element={<ClinicalAccess roles={['Nhân viên']}><StaffWorkspace /></ClinicalAccess>} />
         <Route path="/admin/users" element={<ClinicalAccess roles={['Admin']}><AdminUsers /></ClinicalAccess>} />
         <Route path="/owner/clinic" element={<ClinicalAccess roles={['Chủ phòng khám']}><Suspense fallback={<p role="status" className="p-6 text-sky-700">Đang tải quản lý phòng khám...</p>}><ClinicManagement /></Suspense></ClinicalAccess>} />
-      </Routes>
+      </Routes></Suspense>
     </Router>
   );
 }

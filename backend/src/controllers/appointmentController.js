@@ -1,8 +1,7 @@
 const pool = require('../config/db');
 const { generateId } = require('../utils/idGenerator');
 const management = require('../utils/managementUtils');
-// to_jsonb cho phép đọc cột tùy chọn của dump khác mà không chạy DDL.
-const bookingTimestamp="COALESCE(NULLIF(to_jsonb(d)->>'thoidiemdat','')::timestamp,d.ThoiDiemCapNhat,NULLIF(to_jsonb(c)->>'thoidiemcapnhat','')::timestamp)";
+const bookingTimestamp=require('../utils/bookingTimestamp');
 
 const editableStates = ['Đã đặt', 'Chờ duyệt'];
 const sixHours = 6 * 60 * 60 * 1000;
@@ -15,7 +14,7 @@ exports.getManagedAppointments = management.handle(async (req,res) => {
     CASE WHEN h.LoaiThongTin=0 THEN tk.HoTen ELSE nt.HoTen END AS "TenBenhNhan", h.LoaiThongTin AS "LoaiThongTin", nt.MoiQuanHe AS "MoiQuanHe",
     CASE WHEN h.LoaiThongTin=0 THEN tk.SoDienThoai ELSE nt.SoDienThoai END AS "SoDienThoai", booker.HoTen AS "TenNguoiDat",
     TO_CHAR(l.NgayLamViec,'YYYY-MM-DD') AS "NgayLamViec", l.GioBatDau AS "GioBatDau", l.GioKetThuc AS "GioKetThuc",
-    bs.HoTen AS "TenBacSi", pk.TenPhongKham AS "TenPhongKham", c.LiDoKham AS "LiDoKham", c.GhiChu AS "GhiChu", d.TrangThai AS "TrangThai",
+    l.IdBacSi AS "IdBacSi", bs.HoTen AS "TenBacSi", pk.TenPhongKham AS "TenPhongKham", c.LiDoKham AS "LiDoKham", c.GhiChu AS "GhiChu", d.TrangThai AS "TrangThai",
     TO_CHAR(${bookingTimestamp},'YYYY-MM-DD"T"HH24:MI:SS.US') AS "ThoiDiemDat"
     FROM CHITIETLICHDAT c JOIN LICHDAT d ON d.IdLichDat=c.IdLichDat JOIN HOSOBENHNHAN h ON h.IdHoSoBenhNhan=c.IdHoSoBenhNhan
     JOIN TAIKHOAN tk ON tk.IdTaiKhoan=h.IdTaiKhoan JOIN TAIKHOAN booker ON booker.IdTaiKhoan=d.IdTaiKhoan
