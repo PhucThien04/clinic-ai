@@ -5,9 +5,9 @@ const {getCancellationReminders}=require('./cancellationReminderService');
 const today = "(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Ho_Chi_Minh')::date";
 const vitals = ['NhietDo','HuyetApTamThu','HuyetApTamTruong','NhipTim','NhipTho','CanNang','ChieuCao'];
 const iso=expression=>`TO_CHAR(${expression},'YYYY-MM-DD"T"HH24:MI:SS.US')||'+07:00'`;
-const visitQuery = `SELECT c.IdChiTietLD AS "Id",h.IdHoSoBenhNhan AS "ProfileId", d.TrangThai AS "Status",
+const visitQuery = timestamp => `SELECT c.IdChiTietLD AS "Id",h.IdHoSoBenhNhan AS "ProfileId", d.TrangThai AS "Status",
   TO_CHAR(l.NgayLamViec,'YYYY-MM-DD') AS "Day", TO_CHAR(l.GioBatDau,'HH24:MI') AS "Time",
-  ${iso('GREATEST(d.ThoiDiemCapNhat,l.ThoiDiemCapNhat,h.ThoiDiemCapNhat)')} AS "Timestamp",
+  ${iso(timestamp)} AS "Timestamp",
   CASE WHEN h.LoaiThongTin=0 THEN tk.HoTen ELSE nt.HoTen END AS "Name", bs.HoTen AS "Doctor",
   (${vitals.map(field=>`h.${field} IS NOT NULL`).join(' OR ')}) AS "HasVitals",
   NULLIF(BTRIM(h.KetLuan),'') IS NOT NULL AS "HasConclusion",
@@ -29,18 +29,18 @@ exports.getNotifications = async user => {
     let condition,params=[];
     if(role==='Bệnh nhân'){
       condition="d.IdTaiKhoan=$1 AND d.TrangThai IN ('Đã đặt','Đã xác nhận','Đang khám','Hoàn thành','Đã hủy') AND (d.TrangThai<>'Hoàn thành' OR NULLIF(BTRIM(h.KetLuan),'') IS NOT NULL)";params=[user.IdTaiKhoan];
-    }else if(role==='Nhân viên')condition="d.TrangThai IN ('Đã đặt','Đã xác nhận')";
+    }else if(role==='Nhân viên')condition="d.TrangThai IN ('Đã đặt','Đã xác nhận','Đã hủy')";
     else if(role==='Y tá')condition=`l.NgayLamViec=${today} AND d.TrangThai='Đã xác nhận' AND NOT (${vitals.map(field=>`h.${field} IS NOT NULL`).join(' OR ')} )`;
     else {condition=`l.IdBacSi=$1 AND l.NgayLamViec=${today} AND d.TrangThai IN ('Đã xác nhận','Đang khám')`;params=[user.IdTaiKhoan];}
-    const rows=(await pool.query(`${visitQuery} WHERE ${condition}
+    const rows=(await pool.query(`${visitQuery(role==='Nhân viên'?"GREATEST(d.ThoiDiemCapNhat,NULLIF(to_jsonb(c)->>'thoidiemcapnhat','')::timestamp)":"GREATEST(d.ThoiDiemCapNhat,l.ThoiDiemCapNhat,h.ThoiDiemCapNhat)")} WHERE ${condition}
       ORDER BY "Timestamp" DESC,l.NgayLamViec,l.GioBatDau,c.IdChiTietLD LIMIT ${['Bệnh nhân','Nhân viên'].includes(role)?15:20}`,params)).rows;
     const currentDay=(await pool.query(`SELECT TO_CHAR(${today},'YYYY-MM-DD') AS "Today",TO_CHAR(${today}+1,'YYYY-MM-DD') AS "Tomorrow"`)).rows[0];
     for(const row of rows){
       const reminder=role==='Bệnh nhân'&&row.Status==='Đã xác nhận'&&[currentDay.Today,currentDay.Tomorrow].includes(row.Day);
       const warning=row.Status==='Đã đặt'||role==='Y tá'&&!row.HasVitals||role==='Bác sĩ'&&(row.HasVitals||row.HasHistory)||reminder;
       const link=visitNotificationLink(role,row);
-      const title=role==='Nhân viên'&&row.Status==='Đã xác nhận'?`Đã xác nhận lịch hẹn · ${row.Name||'Bệnh nhân'}`:role==='Bệnh nhân'&&row.Status==='Đã đặt'?'Đặt lịch thành công · Chờ xác nhận':reminder?'Nhắc lịch khám '+(row.Day===currentDay.Today?'hôm nay':'ngày mai'):role==='Bác sĩ'&&row.HasVitals?'Bệnh nhân đã đo sinh hiệu':row.Status==='Đã đặt'?'Lịch hẹn chờ xác nhận':role==='Y tá'&&!row.HasVitals?'Bệnh nhân chờ đo sinh hiệu':`Lịch hẹn: ${row.Status}`;
-      add(role==='Nhân viên'?`staff-${row.Status==='Đã xác nhận'?'confirmed':'pending'}-${row.Id.trim()}`:role==='Y tá'?`nurse-vitals-${row.Id.trim()}`:role==='Bác sĩ'?`doctor-${row.HasVitals?'ready':'waiting'}-${row.Id.trim()}`:`patient-status-${row.Id.trim()}-${row.Status}`,title,
+      const title=role==='Nhân viên'&&row.Status==='Đã hủy'?`Đã hủy lịch hẹn · ${row.Name||'Bệnh nhân'}`:role==='Nhân viên'&&row.Status==='Đã xác nhận'?`Đã xác nhận lịch hẹn · ${row.Name||'Bệnh nhân'}`:role==='Bệnh nhân'&&row.Status==='Đã đặt'?'Đặt lịch thành công · Chờ xác nhận':reminder?'Nhắc lịch khám '+(row.Day===currentDay.Today?'hôm nay':'ngày mai'):role==='Bác sĩ'&&row.HasVitals?'Bệnh nhân đã đo sinh hiệu':row.Status==='Đã đặt'?'Lịch hẹn chờ xác nhận':role==='Y tá'&&!row.HasVitals?'Bệnh nhân chờ đo sinh hiệu':`Lịch hẹn: ${row.Status}`;
+      add(role==='Nhân viên'?`staff-${row.Status==='Đã hủy'?'cancelled':row.Status==='Đã xác nhận'?'confirmed':'pending'}-${row.Id.trim()}`:role==='Y tá'?`nurse-vitals-${row.Id.trim()}`:role==='Bác sĩ'?`doctor-${row.HasVitals?'ready':'waiting'}-${row.Id.trim()}`:`patient-status-${row.Id.trim()}-${row.Status}`,title,
         `${row.Name||'Bệnh nhân'} · ${row.Day.split('-').reverse().join('/')} ${row.Time} · BS. ${row.Doctor}${role==='Bác sĩ'&&row.HasHistory?' · Có tiền sử bệnh cần lưu ý.':''}`,
         warning?'warning':row.Status==='Hoàn thành'?'success':'info','appointment',link,row.Timestamp);
     }
@@ -98,7 +98,7 @@ exports.getNotifications = async user => {
     const rows=await require('./shiftChangeService').list(role==='Bác sĩ'?user:null);
     for(const row of rows){const request=row.YeuCauDoiLich;if(!request)continue;
       if(role==='Nhân viên'&&request.status==='pending')add(`shift:${row.IdLichLamViec}:${request.revision}:pending`,`Yêu cầu đổi lịch · BS. ${row.TenBacSi}`,`${row.NgayLamViec} ${row.GioBatDau.slice(0,5)} · ${request.reason}`,'warning','shift-request',notificationLink('/staff',{tab:'shift-requests',scheduleId:row.IdLichLamViec}),row.Timestamp);
-      if(role==='Bác sĩ'&&request.doctorId===user.IdTaiKhoan.trim()&&request.status!=='pending')add(`shift:${row.IdLichLamViec}:${request.revision}:${request.status}`,`Yêu cầu đổi lịch: ${request.status==='approved'?'Đã duyệt':'Từ chối'}`,request.staffNote||request.reason,'info','shift-request',notificationLink('/doctor/schedules',{scheduleId:row.IdLichLamViec}),row.Timestamp);
+      if(role==='Bác sĩ'&&request.doctorId===user.IdTaiKhoan.trim()&&request.status!=='pending')add(`shift:${row.IdLichLamViec}:${request.revision}:${request.status}`,request.status==='cancelled'?'Đã hủy yêu cầu đổi lịch':`Yêu cầu đổi lịch: ${request.status==='approved'?'Đã duyệt':'Từ chối'}`,request.staffNote||request.reason,'info','shift-request',notificationLink('/doctor/schedules',{scheduleId:row.IdLichLamViec}),row.Timestamp);
     }
   }
   return notifications.sort((a,b)=>(Date.parse(b.timestamp||'')||0)-(Date.parse(a.timestamp||'')||0)).slice(0,20);

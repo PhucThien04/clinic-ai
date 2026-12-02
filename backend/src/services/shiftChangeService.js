@@ -35,7 +35,9 @@ exports.request=(id,user,body)=>transaction(async client=>{
 });
 exports.cancel=(id,user)=>transaction(async client=>{
   const row=await locked(client,id);if(row.IdBacSi.trim()!==user.IdTaiKhoan.trim())fail(403,'Chỉ được hủy yêu cầu trên ca của bạn.');
-  if(decodeShiftChange(row.GhiChu).request?.status!=='pending')fail(409,'Yêu cầu không còn chờ duyệt.');await writeRequest(client,row,user,null);
+  const request=decodeShiftChange(row.GhiChu).request;
+  if(request?.status!=='pending')fail(409,'Yêu cầu không còn chờ duyệt.');
+  await writeRequest(client,row,user,{...request,status:'cancelled',revision:randomBytes(4).toString('hex')});
 });
 exports.resolve=(id,user,body)=>transaction(async client=>{
   const row=await locked(client,id);const request=decodeShiftChange(row.GhiChu).request;

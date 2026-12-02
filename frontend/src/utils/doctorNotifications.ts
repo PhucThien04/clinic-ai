@@ -9,7 +9,7 @@ export function doctorNotifications(queue:ClinicalQueueItem[],schedules:WorkSche
   });
   const shifts=schedules.filter(row=>row.YeuCauDoiLich?.doctorId===doctorId.trim()).map((row):Notification=>{
     const request=row.YeuCauDoiLich!;
-    return {id:`shift:${row.IdLichLamViec}:${request.revision}:${request.status}`,title:request.status==='pending'?'Đã gửi yêu cầu đổi lịch (Chờ duyệt)':`Yêu cầu đổi lịch: ${request.status==='approved'?'Đã duyệt':'Từ chối'}`,message:request.staffNote||request.reason,type:request.status==='approved'?'success':'info',category:'shift-request',timestamp:row.Timestamp||'',link:`/doctor/schedules?scheduleId=${encodeURIComponent(row.IdLichLamViec.trim())}`};
+    return {id:`shift:${row.IdLichLamViec.trim()}:${request.revision}:${request.status}`,title:request.status==='cancelled'?'Đã hủy yêu cầu đổi lịch':request.status==='pending'?'Đã gửi yêu cầu đổi lịch (Chờ duyệt)':`Yêu cầu đổi lịch: ${request.status==='approved'?'Đã duyệt':'Từ chối'}`,message:request.status==='cancelled'?`${row.NgayLamViec.split('-').reverse().join('/')} · ${row.GioBatDau.slice(0,5)}–${row.GioKetThuc.slice(0,5)} · Đã hủy yêu cầu: ${request.reason}`:request.staffNote||request.reason,type:request.status==='approved'?'success':'info',category:'shift-request',timestamp:row.Timestamp||'',link:`/doctor/schedules?scheduleId=${encodeURIComponent(row.IdLichLamViec.trim())}`};
   });
   return [...visits,...shifts];
 }

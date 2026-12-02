@@ -1,6 +1,6 @@
 const {fail}=require('./managementUtils');
 const marker='\n[SC:';
-const states=['pending','approved','rejected'];
+const states=['pending','approved','rejected','cancelled'];
 const actions=['reschedule','suspend'];
 function decodeShiftChange(value){
   const source=value||'';const index=source.lastIndexOf(marker);
