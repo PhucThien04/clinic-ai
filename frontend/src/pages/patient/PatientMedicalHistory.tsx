@@ -1,10 +1,11 @@
-import type {PatientProfile} from '../../hooks/usePatientHistory';
-import React, { useState } from "react";
+import {hasRecordedVitals,nurseRecorderName} from '../../utils/vitalRecorder';
+import {VitalSignsChart} from '../../components/clinical/VitalSignsChart';
+import {ExamPrintSheet} from '../../components/clinical/ExamPrintSheet';
+import {stripOdontogramMarker} from '../../utils/odontogramUtils';
+import {vitalInputs} from '../../utils/clinicalExamUtils';
+import type React from "react";
 import DashboardLayout from "../../components/DashboardLayout/DashboardLayout";
-import {
-  usePatientHistory,
-  type ChronicDiseaseRecord,
-} from "../../hooks/usePatientHistory";
+import {usePatientHistoryForms} from '../../hooks/usePatientHistoryForms';
 import {
   User,
   Users,
@@ -14,7 +15,6 @@ import {
   FileText,
   Calendar,
   Stethoscope,
-  Activity,
   FileWarning,
   ClipboardCheck,
   X,
@@ -23,164 +23,7 @@ import {
 
 
 export default function PatientMedicalHistory(): React.JSX.Element {
-  const {
-    profiles,
-    chronicDiseases,
-    examHistory,
-    selectedProfileId,
-    setSelectedProfileId,
-    loading,
-    currentUser,
-    addRelativeProfile,
-    updateRelativeProfile,
-    deleteProfile,
-    addMedicalHistory,
-    updateMedicalHistory,
-    deleteMedicalHistory,
-  } = usePatientHistory();
-
-  // Modal Người thân
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isEditingRelative, setIsEditingRelative] = useState(false);
-  const [selectedRelativeId, setSelectedRelativeId] = useState<string>("");
-  const [formData, setFormData] = useState({
-    HoTen: "",
-    MoiQuanHe: "Cha",
-    CCCD: "",
-    NgaySinh: "",
-    GioiTinh: "Nam",
-    SoDienThoai: "",
-    DiaChi: "",
-  });
-
-  // Modal Bệnh nền (Thêm & Sửa)
-  const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
-  const [editingHistoryId, setEditingHistoryId] = useState<string | null>(null);
-  const [historyData, setHistoryData] = useState({
-    TenBenh: "",
-    MoTa: "",
-    ThoiDiemMac: "",
-    TrangThai: "Đang điều trị",
-  });
-
-  const [errorMsg, setErrorMsg] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-
-  // --- Xử lý Hồ sơ người thân ---
-  const handleOpenAddRelative = () => {
-    setIsEditingRelative(false);
-    setErrorMsg("");
-    setFormData({
-      HoTen: "",
-      MoiQuanHe: "Cha",
-      CCCD: "",
-      NgaySinh: "",
-      GioiTinh: "Nam",
-      SoDienThoai: "",
-      DiaChi: "",
-    });
-    setIsModalOpen(true);
-  };
-
-  const handleOpenEditRelative = (profile: PatientProfile) => {
-    setIsEditingRelative(true);
-    setErrorMsg("");
-    setSelectedRelativeId(
-      profile.IdThongTinNguoiThan || profile.IdHoSoBenhNhan,
-    );
-    setFormData({
-      HoTen: profile.HoTen || "",
-      MoiQuanHe: profile.MoiQuanHe || "Cha",
-      CCCD: profile.CCCD || "",
-      NgaySinh: profile.NgaySinh ? profile.NgaySinh.split("T")[0] : "",
-      GioiTinh: profile.GioiTinh || "Nam",
-      SoDienThoai: profile.SoDienThoai || "",
-      DiaChi: profile.DiaChi || "",
-    });
-    setIsModalOpen(true);
-  };
-
-  const handleDeleteProfile = async (id: string, isSelf: boolean) => {
-    if (isSelf) return;
-    if (
-      window.confirm("Bạn có chắc chắn muốn xóa hồ sơ người thân này không?")
-    ) {
-      const res = await deleteProfile(id);
-      if (!res.success) alert(res.error);
-    }
-  };
-
-  const handleSubmitRelative = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMsg("");
-    setSubmitting(true);
-
-    const res = isEditingRelative
-      ? await updateRelativeProfile({
-          IdThongTinNguoiThan: selectedRelativeId,
-          ...formData,
-        })
-      : await addRelativeProfile(formData);
-
-    setSubmitting(false);
-    if (res.success) {
-      setIsModalOpen(false);
-    } else {
-      setErrorMsg(res.error || "Có lỗi xảy ra");
-    }
-  };
-
-  // --- Xử lý Bệnh nền (Thêm & Cập nhật) ---
-  const handleOpenAddHistory = () => {
-    setEditingHistoryId(null);
-    setHistoryData({
-      TenBenh: "",
-      MoTa: "",
-      ThoiDiemMac: "",
-      TrangThai: "Đang điều trị",
-    });
-    setIsHistoryModalOpen(true);
-  };
-
-  const handleOpenEditHistory = (item: ChronicDiseaseRecord) => {
-    setEditingHistoryId(item.IdTienSuBenh);
-    setHistoryData({
-      TenBenh: item.TenBenh || "",
-      MoTa: item.MoTa || "",
-      ThoiDiemMac: item.ThoiDiemMac ? item.ThoiDiemMac.split("T")[0] : "",
-      TrangThai: item.TrangThai || "Đang điều trị",
-    });
-    setIsHistoryModalOpen(true);
-  };
-
-  const handleSubmitHistory = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitting(true);
-    const res = editingHistoryId
-      ? await updateMedicalHistory(editingHistoryId, historyData)
-      : await addMedicalHistory(historyData);
-    setSubmitting(false);
-
-    if (res.success) {
-      setIsHistoryModalOpen(false);
-      setEditingHistoryId(null);
-      setHistoryData({
-        TenBenh: "",
-        MoTa: "",
-        ThoiDiemMac: "",
-        TrangThai: "Đang điều trị",
-      });
-    } else {
-      alert(res.error);
-    }
-  };
-
-  const handleDeleteHistory = async (idTienSu: string) => {
-    if (window.confirm("Bạn có chắc muốn xóa thông tin bệnh nền này không?")) {
-      const res = await deleteMedicalHistory(idTienSu);
-      if (!res.success) alert(res.error);
-    }
-  };
+  const {profiles,chronicDiseases,examHistory,notification,detailsError,selectedProfileId,setSelectedProfileId,loading,currentUser,isModalOpen,setIsModalOpen,isEditingRelative,formData,setFormData,isHistoryModalOpen,setIsHistoryModalOpen,editingHistoryId,historyData,setHistoryData,submitting,handleOpenAddRelative,handleOpenEditRelative,handleDeleteProfile,handleSubmitRelative,handleOpenAddHistory,handleOpenEditHistory,handleSubmitHistory,handleDeleteHistory}=usePatientHistoryForms();
 
   return (
     <DashboardLayout>
@@ -347,7 +190,7 @@ export default function PatientMedicalHistory(): React.JSX.Element {
                 <FileText size={22} color="#0284c7" /> Lịch Sử Khám Bệnh Tại
                 Phòng Khám
               </h2>
-
+              {detailsError&&<p role="alert" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{detailsError}</p>}
               {loading ? (
                 <div className="text-center [padding:40px_20px] text-slate-500">Đang tải lịch sử khám...</div>
               ) : examHistory.length === 0 ? (
@@ -361,11 +204,14 @@ export default function PatientMedicalHistory(): React.JSX.Element {
                 </div>
               ) : (
                 <div>
+                  <VitalSignsChart records={examHistory}/>
                   {examHistory.map((record) => (
                     <div
                       key={record.IdChiTietLD || record.IdLichDat}
-                      className="[border:1px_solid_#e2e8f0] rounded-[8px] mb-5 overflow-hidden"
+                      data-notification-target={record.IdChiTietLD}
+                      className={`[border:1px_solid_#e2e8f0] rounded-[8px] mb-5 overflow-hidden ${notification.className(record.IdChiTietLD)}`}
                     >
+                      {record.TrangThaiLich==='Hoàn thành'&&record.IdHoSoBenhNhan&&<div className="p-3"><ExamPrintSheet profileId={record.IdHoSoBenhNhan}/></div>}
                       <div className="bg-slate-50 p-4 [border-bottom:1px_solid_#e2e8f0] flex justify-between items-center">
                         <div className="font-bold text-sky-600 flex items-center gap-[6px]">
                           <Calendar size={16} /> Ngày khám: {record.NgayKham}
@@ -379,6 +225,7 @@ export default function PatientMedicalHistory(): React.JSX.Element {
                         </div>
                       </div>
 
+                      {hasRecordedVitals(record)&&<p className="px-4 pt-3 text-sm text-teal-700"><strong>Y tá ghi nhận sinh hiệu: </strong>{nurseRecorderName(record)}</p>}
                       <div className="p-4 grid grid-cols-[1fr_1fr] gap-5">
                         <div>
                           <div className="mb-4">
@@ -397,22 +244,7 @@ export default function PatientMedicalHistory(): React.JSX.Element {
                               </div>
                             </div>
                           )}
-                          {(record.NhietDo || record.HuyetAp) && (
-                            <div className="[background:#f0fdf4] [border:1px_solid_#bbf7d0] rounded-[6px] p-[10px] flex gap-4">
-                              {record.NhietDo && (
-                                <div className="text-[13px] [color:#166534] font-semibold flex items-center gap-[6px]">
-                                  <Activity size={14} /> Nhiệt độ:{" "}
-                                  {record.NhietDo}°C
-                                </div>
-                              )}
-                              {record.HuyetAp && (
-                                <div className="text-[13px] [color:#166534] font-semibold flex items-center gap-[6px]">
-                                  <Activity size={14} /> Huyết áp:{" "}
-                                  {record.HuyetAp}
-                                </div>
-                              )}
-                            </div>
-                          )}
+                          <dl className="grid gap-2 rounded-xl border border-teal-100 bg-teal-50 p-3 sm:grid-cols-2">{vitalInputs.map(field=><div key={field.name}><dt className="text-xs text-slate-500">{field.label}</dt><dd className="mt-1 text-sm font-semibold text-teal-800">{record[field.name]??'Chưa đo'}</dd></div>)}</dl>
                         </div>
 
                         <div>
@@ -421,10 +253,10 @@ export default function PatientMedicalHistory(): React.JSX.Element {
                               Chẩn đoán (Bác sĩ)
                             </div>
                             <div
-                              className="text-[14px] text-slate-800 leading-[1.5] text-amber-700! font-semibold!"
+                              className="whitespace-pre-wrap text-sm font-semibold leading-6 text-amber-700"
 
                             >
-                              {record.ChuanDoan || "Chưa có chẩn đoán"}
+                              {stripOdontogramMarker(record.ChuanDoan) || "Chưa có chẩn đoán"}
                             </div>
                           </div>
                           <div className="mb-4">
@@ -440,8 +272,8 @@ export default function PatientMedicalHistory(): React.JSX.Element {
                                 color="#16a34a"
                                  className="shrink-0! mt-[2px]!"
                               />
-                              <span>
-                                {record.KetLuan || "Chưa có kết luận"}
+                              <span className="whitespace-pre-wrap">
+                                {stripOdontogramMarker(record.KetLuan) || "Chưa có kết luận"}
                               </span>
                             </div>
                           </div>
@@ -475,7 +307,7 @@ export default function PatientMedicalHistory(): React.JSX.Element {
             </div>
 
             <form onSubmit={handleSubmitRelative}>
-              {errorMsg && <div className="bg-red-100 [color:#991b1b] p-[10px] rounded-[6px] [font-size:0.875rem] mb-[14px]">{errorMsg}</div>}
+
 
               <div className="mb-[14px] [&_label]:block [&_label]:[font-size:0.875rem] [&_label]:font-medium [&_label]:text-slate-700 [&_label]:mb-[6px] [&_input]:w-full [&_input]:[padding:10px_12px] [&_input]:[border:1px_solid_#cbd5e1] [&_input]:rounded-[8px] [&_input]:[font-size:0.95rem] [&_input]:[outline:none] [&_input]:box-border [&_select]:w-full [&_select]:[padding:10px_12px] [&_select]:[border:1px_solid_#cbd5e1] [&_select]:rounded-[8px] [&_select]:[font-size:0.95rem] [&_select]:[outline:none] [&_select]:box-border [&_input:focus]:border-sky-600 [&_input:focus]:[box-shadow:0_0_0_2px_rgba(2,_132,_199,_0.15)] [&_select:focus]:border-sky-600 [&_select:focus]:[box-shadow:0_0_0_2px_rgba(2,_132,_199,_0.15)]">
                 <label>Họ và tên người thân (*)</label>

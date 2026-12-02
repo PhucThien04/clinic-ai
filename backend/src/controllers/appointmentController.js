@@ -1,7 +1,9 @@
 const pool = require('../config/db');
 const { generateId } = require('../utils/idGenerator');
 const management = require('../utils/managementUtils');
+const bookingTimestamp=require('../utils/bookingTimestamp');
 
+const cancellableStates=['Đã đặt','Chờ duyệt','Đã xác nhận'];
 const editableStates = ['Đã đặt', 'Chờ duyệt'];
 const sixHours = 6 * 60 * 60 * 1000;
 const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };
@@ -13,24 +15,31 @@ exports.getManagedAppointments = management.handle(async (req,res) => {
     CASE WHEN h.LoaiThongTin=0 THEN tk.HoTen ELSE nt.HoTen END AS "TenBenhNhan", h.LoaiThongTin AS "LoaiThongTin", nt.MoiQuanHe AS "MoiQuanHe",
     CASE WHEN h.LoaiThongTin=0 THEN tk.SoDienThoai ELSE nt.SoDienThoai END AS "SoDienThoai", booker.HoTen AS "TenNguoiDat",
     TO_CHAR(l.NgayLamViec,'YYYY-MM-DD') AS "NgayLamViec", l.GioBatDau AS "GioBatDau", l.GioKetThuc AS "GioKetThuc",
-    bs.HoTen AS "TenBacSi", pk.TenPhongKham AS "TenPhongKham", c.LiDoKham AS "LiDoKham", c.GhiChu AS "GhiChu", d.TrangThai AS "TrangThai"
+    l.IdBacSi AS "IdBacSi", bs.HoTen AS "TenBacSi", pk.TenPhongKham AS "TenPhongKham", c.LiDoKham AS "LiDoKham", c.GhiChu AS "GhiChu", d.TrangThai AS "TrangThai",
+    TO_CHAR(${bookingTimestamp},'YYYY-MM-DD"T"HH24:MI:SS.US') AS "ThoiDiemDat"
     FROM CHITIETLICHDAT c JOIN LICHDAT d ON d.IdLichDat=c.IdLichDat JOIN HOSOBENHNHAN h ON h.IdHoSoBenhNhan=c.IdHoSoBenhNhan
     JOIN TAIKHOAN tk ON tk.IdTaiKhoan=h.IdTaiKhoan JOIN TAIKHOAN booker ON booker.IdTaiKhoan=d.IdTaiKhoan
     JOIN LICHLAMVIEC l ON l.IdLichLamViec=c.IdLichLamViec JOIN TAIKHOAN bs ON bs.IdTaiKhoan=l.IdBacSi
     JOIN PHONGKHAM pk ON pk.IdPhongKham=l.IdPhongKham LEFT JOIN THONGTINNGUOITHAN nt ON nt.IdHoSoBenhNhan=h.IdHoSoBenhNhan
     WHERE ($1::date IS NULL OR l.NgayLamViec=$1::date) AND ($2::text IS NULL OR d.TrangThai=$2)
-    ORDER BY CASE WHEN d.TrangThai='Đã đặt' THEN 0 ELSE 1 END,l.NgayLamViec,l.GioBatDau,c.IdChiTietLD`,[day,status]);
+    ORDER BY CASE WHEN d.TrangThai='Đã đặt' THEN 0 ELSE 1 END,${bookingTimestamp} DESC NULLS LAST,c.IdChiTietLD DESC`,[day,status]);
   res.json(result.rows);
 });
 exports.updateAppointmentStatus = management.handle(async (req,res) => {
+  const id=typeof req.params.id==='string'?req.params.id.trim():'';
+  if(!/^CT[A-Za-z0-9]{11}$/.test(id))fail(400,'Mã chi tiết lịch đặt không hợp lệ (CT và 11 ký tự chữ/số).');
   const target = management.choice(req.body?.TrangThai,['Đã xác nhận','Đã hủy'],'Trạng thái');
   await management.transaction(async client => {
     const result = await client.query(`SELECT d.IdLichDat AS "IdLichDat",d.TrangThai AS "TrangThai"
-      FROM CHITIETLICHDAT c JOIN LICHDAT d ON d.IdLichDat=c.IdLichDat WHERE c.IdChiTietLD=$1 FOR UPDATE OF c,d`,[req.params.id]);
+      FROM CHITIETLICHDAT c JOIN LICHDAT d ON d.IdLichDat=c.IdLichDat WHERE c.IdChiTietLD=$1 FOR UPDATE OF c,d`,[id]);
     if(!result.rows.length) fail(404,'Không tìm thấy lịch đặt.');
     const row=result.rows[0];
     if(!((row.TrangThai==='Đã đặt' && ['Đã xác nhận','Đã hủy'].includes(target)) || (row.TrangThai==='Đã xác nhận' && target==='Đã hủy'))) fail(409,'Không thể chuyển trạng thái lịch hiện tại. Lịch đã xử lý hoặc đang khám.');
-    await client.query(`UPDATE LICHDAT SET TrangThai=$1,ThoiDiemCapNhat=NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh' WHERE IdLichDat=$2`,[target,row.IdLichDat]);
+    const updated=await client.query(`UPDATE LICHDAT SET TrangThai=$1,ThoiDiemCapNhat=NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh' WHERE IdLichDat=$2 AND TrangThai=$3`,[target,row.IdLichDat.trim(),row.TrangThai]);
+    if(updated.rowCount!==1)fail(409,'Lịch đã được thay đổi. Vui lòng tải lại danh sách.');
+  }).catch(error=>{
+    if(['40P01','40001','55P03'].includes(error.code))fail(409,'Lịch đang được xử lý bởi người khác. Vui lòng tải lại và thử lại.');
+    throw error;
   });
   res.json({message:'Đã cập nhật trạng thái lịch đặt.'});
 });
@@ -70,7 +79,7 @@ async function validateSchedule(client, id, excludeAppointment = null, minimumMs
   if (occupied.rows.length) fail(409, 'Ca khám đã kín chỗ. Vui lòng chọn ca khác.');
 }
 
-async function getEditableAppointment(client, id, idTaiKhoan) {
+async function getActionableAppointment(client, id, idTaiKhoan, states, action) {
   const result = await client.query(`SELECT d.IdLichDat AS "IdLichDat", d.TrangThai AS "TrangThai",
     c.IdLichLamViec AS "IdLichLamViec", c.LiDoKham AS "LiDoKham", c.GhiChu AS "GhiChu",
     EXTRACT(EPOCH FROM ((l.NgayLamViec + l.GioBatDau) AT TIME ZONE 'Asia/Ho_Chi_Minh')) AS "ExamTimestamp"
@@ -79,7 +88,7 @@ async function getEditableAppointment(client, id, idTaiKhoan) {
     WHERE c.IdChiTietLD = $1 AND d.IdTaiKhoan = $2 FOR UPDATE OF c, d`, [id, idTaiKhoan]);
   if (!result.rows.length) fail(404, 'Không tìm thấy lịch hẹn thuộc tài khoản của bạn.');
   const appointment = result.rows[0];
-  if (!editableStates.includes(appointment.TrangThai)) fail(400, 'Chỉ có thể sửa/hủy lịch ở trạng thái Đã đặt hoặc Chờ duyệt.');
+  if (!states.includes(appointment.TrangThai)) fail(400, `Không thể ${action} lịch ở trạng thái ${appointment.TrangThai}.`);
   const remaining = Number(appointment.ExamTimestamp) * 1000 - Date.now();
   if (!Number.isFinite(remaining) || remaining < sixHours) fail(400, 'Chỉ được phép sửa/hủy lịch trước giờ khám ít nhất 6 tiếng. Vui lòng liên hệ phòng khám.');
   return appointment;
@@ -121,7 +130,7 @@ exports.createAppointment = (req, res) => transaction(res, async client => {
 });
 
 exports.updateAppointment = (req, res) => transaction(res, async client => {
-  const appointment = await getEditableAppointment(client, req.params.id, req.user.IdTaiKhoan);
+  const appointment = await getActionableAppointment(client, req.params.id, req.user.IdTaiKhoan, editableStates, 'đổi');
   const { IdLichLamViec, LiDoKham, GhiChu } = req.body;
   const targetSchedule = IdLichLamViec || appointment.IdLichLamViec;
   await validateSchedule(client, targetSchedule, req.params.id, sixHours);
@@ -132,7 +141,7 @@ exports.updateAppointment = (req, res) => transaction(res, async client => {
 });
 
 exports.cancelAppointment = (req, res) => transaction(res, async client => {
-  const appointment = await getEditableAppointment(client, req.params.id, req.user.IdTaiKhoan);
+  const appointment = await getActionableAppointment(client, req.params.id, req.user.IdTaiKhoan, cancellableStates, 'hủy');
   await client.query(`UPDATE LICHDAT SET TrangThai = $1, ThoiDiemCapNhat=NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh' WHERE IdLichDat = $2 AND IdTaiKhoan = $3`,
     ['Đã hủy', appointment.IdLichDat, req.user.IdTaiKhoan]);
   return { body: { message: 'Hủy lịch khám thành công!' } };
@@ -144,12 +153,13 @@ exports.getAppointments = async (req, res) => {
       h.IdHoSoBenhNhan AS "IdHoSoBenhNhan", l.IdLichLamViec AS "IdLichLamViec",
       TO_CHAR(l.NgayLamViec, 'YYYY-MM-DD') AS "NgayLamViec", l.GioBatDau AS "GioBatDau",
       l.GioKetThuc AS "GioKetThuc", p.TenPhongKham AS "TenPhongKham", t.HoTen AS "TenBacSi",
-      c.LiDoKham AS "LiDoKham", c.GhiChu AS "GhiChu", d.TrangThai AS "TrangThai"
+      c.LiDoKham AS "LiDoKham", c.GhiChu AS "GhiChu", d.TrangThai AS "TrangThai",
+      TO_CHAR(${bookingTimestamp},'YYYY-MM-DD"T"HH24:MI:SS.US') AS "ThoiDiemDat"
       FROM CHITIETLICHDAT c JOIN LICHDAT d ON d.IdLichDat = c.IdLichDat
       JOIN HOSOBENHNHAN h ON h.IdHoSoBenhNhan = c.IdHoSoBenhNhan
       JOIN LICHLAMVIEC l ON l.IdLichLamViec = c.IdLichLamViec
       JOIN PHONGKHAM p ON p.IdPhongKham = l.IdPhongKham JOIN TAIKHOAN t ON t.IdTaiKhoan = l.IdBacSi
-      WHERE d.IdTaiKhoan = $1 ORDER BY l.NgayLamViec DESC, l.GioBatDau DESC`, [req.user.IdTaiKhoan]);
+      WHERE d.IdTaiKhoan = $1 ORDER BY ${bookingTimestamp} DESC NULLS LAST, c.IdChiTietLD DESC`, [req.user.IdTaiKhoan]);
     return res.json(result.rows);
   } catch (error) {
     console.error('Lỗi tải lịch hẹn:', error);

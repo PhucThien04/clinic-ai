@@ -1,3 +1,11 @@
+export const formatClinicHours = (open?: string|null, close?: string|null) => {
+  const time = (value: string|null|undefined, fallback: string) => {
+    const match = /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?$/.exec(value?.trim() || '');
+    return match ? match[0].slice(0, 5) : fallback;
+  };
+  return `${time(open, '08:00')} - ${time(close, '20:00')}`;
+};
+
 export const formatDate = (dateStr?: string) => {
   if (!dateStr) return "";
   // Ngày lịch không phải thời điểm UTC: không chuyển qua Date/múi giờ.
@@ -8,7 +16,13 @@ export const formatDate = (dateStr?: string) => {
 };
 
 export const getClinicTimestamp = (date: string, time: string) =>
-  Date.parse(`${date}T${time}+07:00`);
+  Date.parse(`${date.split('T')[0]}T${time}+07:00`);
+
+// Backend trả thời điểm hồ sơ dưới dạng giờ Việt Nam, không chuyển lại qua UTC.
+export function formatClinicRecordTime(value?:string|null) {
+  const match=/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/.exec(value||'');
+  return match?`${formatDate(match[1])} ${match[2]}`:'';
+}
 
 const formatNotificationDateTime = (timestamp: string) => {
   const date=new Date(timestamp);

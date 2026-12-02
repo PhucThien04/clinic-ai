@@ -1,3 +1,4 @@
+const {nurseRecorderColumns}=require('../utils/examinationMetadata');
 const pool = require('../config/db');
 const { generateId } = require('../utils/idGenerator');
 const { ensureSelfProfile } = require('../services/patientProfileService');
@@ -118,6 +119,11 @@ exports.getPatientProfiles = async (req, res) => {
       )
         h.IdHoSoBenhNhan AS "IdHoSoBenhNhan",
         h.IdTaiKhoan AS "IdTaiKhoan",
+        ARRAY(SELECT ph.IdHoSoBenhNhan FROM HOSOBENHNHAN ph
+          LEFT JOIN THONGTINNGUOITHAN pn ON pn.IdHoSoBenhNhan=ph.IdHoSoBenhNhan
+          WHERE ph.IdTaiKhoan=h.IdTaiKhoan AND ph.LoaiThongTin=h.LoaiThongTin
+          AND (h.LoaiThongTin=0 OR (pn.HoTen=nt.HoTen AND pn.MoiQuanHe=nt.MoiQuanHe))
+          ORDER BY ph.IdHoSoBenhNhan) AS "ProfileIds",
         h.LoaiThongTin AS "LoaiThongTin",
         nt.IdThongTinNguoiThan AS "IdThongTinNguoiThan",
         CASE WHEN h.LoaiThongTin = 0 THEN t.HoTen ELSE nt.HoTen END AS "HoTen",
@@ -376,9 +382,11 @@ exports.getExamHistoriesByProfile = async (req, res) => {
       SELECT 
         d.IdLichDat AS "IdLichDat",
         c.IdChiTietLD AS "IdChiTietLD",
+        h.IdHoSoBenhNhan AS "IdHoSoBenhNhan",
         TO_CHAR(l.NgayLamViec, 'DD/MM/YYYY') AS "NgayKham",
         l.GioBatDau AS "GioBatDau",
         bs.HoTen AS "TenBacSi",
+        ${nurseRecorderColumns},
         pk.TenPhongKham AS "TenPhongKham",
         c.LiDoKham AS "LiDoKham",
         d.TrangThai AS "TrangThaiLich",
@@ -386,6 +394,8 @@ exports.getExamHistoriesByProfile = async (req, res) => {
         h.ChuanDoan AS "ChuanDoan",
         h.KetLuan AS "KetLuan",
         h.NhietDo AS "NhietDo",
+        h.HuyetApTamThu AS "HuyetApTamThu", h.HuyetApTamTruong AS "HuyetApTamTruong",
+        h.NhipTim AS "NhipTim", h.NhipTho AS "NhipTho",h.CanNang AS "CanNang",h.ChieuCao AS "ChieuCao",
         CASE 
           WHEN h.HuyetApTamThu IS NOT NULL AND h.HuyetApTamTruong IS NOT NULL 
           THEN CONCAT(h.HuyetApTamThu, '/', h.HuyetApTamTruong, ' mmHg')
@@ -397,6 +407,7 @@ exports.getExamHistoriesByProfile = async (req, res) => {
       LEFT JOIN THONGTINNGUOITHAN nt ON h.IdHoSoBenhNhan = nt.IdHoSoBenhNhan
       JOIN LICHLAMVIEC l ON c.IdLichLamViec = l.IdLichLamViec
       JOIN TAIKHOAN bs ON l.IdBacSi = bs.IdTaiKhoan
+      LEFT JOIN TAIKHOAN yt ON yt.IdTaiKhoan=h.NguoiDoSinhHieu
       JOIN PHONGKHAM pk ON l.IdPhongKham = pk.IdPhongKham
       CROSS JOIN target tg
       WHERE h.IdTaiKhoan = tg.IdTaiKhoan

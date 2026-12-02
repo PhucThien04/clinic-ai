@@ -1,22 +1,22 @@
+import {showToast} from '../utils/toastBus';
 import { useEffect,useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useClinicalQueue } from './useClinicalQueue';
 import { useClinicalPatient } from './useClinicalPatient';
+import {useClinicalNotificationSelection} from './useClinicalNotificationSelection';
 import { updateDoctorDiagnosis } from '../services/examinationService';
 import { clinicalError } from '../utils/clinicalExamUtils';
 import {getAIResults,analyzeExamWithAI} from '../services/aiService';
 import type {AIResultRecord,VitalAlertItem,AIAnalyzeResponse} from '../services/aiService';
 import {aiDisclaimer as defaultDisclaimer} from '../utils/aiConfig';
+import {stripOdontogramMarker} from '../utils/odontogramUtils';
 
 export function useDoctorExam() {
   const clinicalQueue = useClinicalQueue(true);
   const patient = useClinicalPatient();
   const [diagnosisData, setDiagnosisData] = useState({ ChuanDoan: '', KetLuan: '' });
   const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState('');
-  const [saveMessage, setSaveMessage] = useState('');
   const [aiOpen, setAiOpen] = useState(false);
-  const openAIPanel = () => setAiOpen(true);
   const closeAIPanel = () => setAiOpen(false);
   const toggleAIPanel = () => setAiOpen(open => !open);
   useEffect(() => {
@@ -43,15 +43,15 @@ export function useDoctorExam() {
     resetAI();
     patient.clearPatientExam();
     setDiagnosisData({ ChuanDoan: '', KetLuan: '' });
-    setSaveError('');
-    setSaveMessage('');
+
+
   };
   const fetchPatientExam = async (id: string) => {
     const version=++selectionVersion.current;resetAI();
-    setDiagnosisData({ ChuanDoan: '', KetLuan: '' }); setSaveError(''); setSaveMessage('');
+    setDiagnosisData({ ChuanDoan: '', KetLuan: '' });
     const record = await patient.fetchPatientExam(id);
     if (!record||version!==selectionVersion.current)return;
-    setDiagnosisData({ ChuanDoan: record.ChuanDoan ?? '', KetLuan: record.KetLuan ?? '' });
+    setDiagnosisData({ ChuanDoan: stripOdontogramMarker(record.ChuanDoan), KetLuan: stripOdontogramMarker(record.KetLuan) });
     if(record.IdChiTietLD){
       const request=++aiRequest.current;setLoadingAI(true);
       try{const results=await getAIResults(record.IdChiTietLD);if(version===selectionVersion.current&&request===aiRequest.current)setAIResults(results);}
@@ -74,21 +74,23 @@ export function useDoctorExam() {
   const handleSaveDiagnosis = async (event: FormEvent) => {
     event.preventDefault();
     if (!patient.patientRecord || saving) return;
+    if(diagnosisData.KetLuan.length>255||diagnosisData.ChuanDoan.length>255){showToast('Chẩn đoán hoặc kết luận vượt 255 ký tự. Vui lòng rút gọn; hệ thống không cắt mất dữ liệu.','warning');return;}
     const version = selectionVersion.current;
-    setSaving(true); setSaveError(''); setSaveMessage('');
+    setSaving(true);
     try {
       const result = await updateDoctorDiagnosis({ idHoSoBenhNhan: patient.patientRecord.IdHoSoBenhNhan, ...diagnosisData });
-      if (version === selectionVersion.current) setSaveMessage(result.message);
+      if (version === selectionVersion.current) showToast(result.message);
       await clinicalQueue.refreshQueue();
       if (version !== selectionVersion.current) return;
       const record = await patient.fetchPatientExam(patient.patientRecord.IdHoSoBenhNhan);
-      if (record) setDiagnosisData({ ChuanDoan: record.ChuanDoan ?? '', KetLuan: record.KetLuan ?? '' });
-    } catch (error) { if (version === selectionVersion.current) setSaveError(clinicalError(error)); }
+      if (record) setDiagnosisData({ ChuanDoan: stripOdontogramMarker(record.ChuanDoan), KetLuan: stripOdontogramMarker(record.KetLuan) });
+    } catch (error) { if (version === selectionVersion.current) showToast(clinicalError(error),'error'); }
     finally { setSaving(false); }
   };
-  const canSave = !!patient.patientRecord?.IdChiTietLD && patient.patientRecord.TrangThaiLich !== 'Đã hủy';
-  return { ...clinicalQueue, ...patient, diagnosisData, setDiagnosisData, saving, saveError, saveMessage, canSave,
-    aiOpen, openAIPanel, closeAIPanel, toggleAIPanel,
+  const canSave = !clinicalQueue.historyView && !!patient.patientRecord?.IdChiTietLD && patient.patientRecord.TrangThaiLich !== 'Đã hủy';
+  useClinicalNotificationSelection(clinicalQueue,fetchPatientExam);
+  return { ...clinicalQueue, ...patient, diagnosisData, setDiagnosisData, saving, canSave,
+    aiOpen, closeAIPanel, toggleAIPanel,
     aiResults,vitalAlerts,aiDisclaimer,aiMetadata,loadingAI,analyzingAI,aiError,handleAnalyzeAI,
     fetchPatientExam, handleSaveDiagnosis, handleClosePatient };
 }

@@ -1,3 +1,6 @@
+import {getNotificationActor,recordNotificationActivity} from '../utils/notificationActivity';
+import type {NotificationActor} from '../utils/notificationActivity';
+import {showToast} from '../utils/toastBus';
 import axios from 'axios';
 
 const API = axios.create({
@@ -7,10 +10,13 @@ const API = axios.create({
   },
 });
 
+const actors=new WeakMap<object,NotificationActor|null>();
+
 // Đính kèm JWT Token vào request nếu có
 API.interceptors.request.use((config) => {
+  actors.set(config,getNotificationActor());
   const token = sessionStorage.getItem('token');
-  if (token && config.headers) {
+  if (token && !['null','undefined'].includes(token.trim()) && config.headers) {
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
@@ -21,6 +27,10 @@ API.interceptors.request.use((config) => {
 export default API;
 // Mọi ghi dữ liệu thành công đều thông báo cho chuông tải lại, không đặt API vào Component.
 API.interceptors.response.use(response=>{
-  if(['post','put','patch','delete'].includes(response.config.method?.toLowerCase()||''))window.dispatchEvent(new Event('notifications-changed'));
+  const method=response.config.method?.toLowerCase()||'';const url=response.config.url||'';const actor=actors.get(response.config)||null;
+  if(['post','put','patch','delete'].includes(method)){
+    recordNotificationActivity(actor,method,url);
+    window.dispatchEvent(new Event('notifications-updated'));if(url.startsWith('/patients/'))showToast(response.data?.message||'Đã cập nhật hồ sơ sức khỏe.');
+  }
   return response;
 });

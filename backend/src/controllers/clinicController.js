@@ -1,8 +1,10 @@
+const {validateEventTime}=require('../utils/managementTime');
 const pool = require('../config/db');
 const {generateId}=require('../utils/idGenerator');
 const {handle,transaction,columns,text,choice,time,date,fail}=require('../utils/managementUtils');
 const {mediaUrl}=require('../utils/mediaUrl');
 const {removeStoredImage}=require('../services/cloudinaryService');
+const {getAnalytics}=require('../services/clinicAnalyticsService');
 const clinicColumns=columns(['IdPhongKham','ChuPhongKham','TenPhongKham','DiaChi','SoDienThoai','Email','GioiThieu','GioMoCua','GioDongCua']);
 const serviceColumns=columns(['IdDichVu','IdPhongKham','TenDichVu','MoTa','Gia','TrangThai','HinhAnh']);
 const eventColumns=columns(['IdSuKien','IdPhongKham','TieuDe','NoiDung','TrangThai','HinhAnh'])+
@@ -71,7 +73,7 @@ async function saveEvent(req,update){
     if(update){const row=await client.query(`SELECT ${eventColumns} FROM SUKIEN WHERE IdSuKien=$1 FOR UPDATE`,[req.params.id]);if(!row.rows.length)fail(404,'Không tìm thấy sự kiện.');old=row.rows[0];}
     const b={...old,...req.body};const clinic=await currentClinic(client,b.IdPhongKham);
     const start=eventTimestamp(b.ThoiGianBatDau),end=eventTimestamp(b.ThoiGianKetThuc);
-    if((start&&!end)||(!start&&end)||(start&&end&&start>=end))fail(400,'Thời điểm bắt đầu sự kiện phải trước thời điểm kết thúc.');
+    validateEventTime(start,end,eventTimestamp(old.ThoiGianBatDau),update);
     const id=update?req.params.id:generateId('SK');
     const values=[clinic.IdPhongKham,text(b.TieuDe,'tiêu đề'),text(b.NoiDung,'nội dung',20000),
       choice(b.TrangThai||'Hiển thị',['Hiển thị','Ẩn'],'Trạng thái'),start,end,id,mediaUrl(b.HinhAnh)];
@@ -97,3 +99,7 @@ const deleteItem=(table,idColumn,label,alternative)=>handle(async(req,res)=>{
 });
 exports.deleteService=deleteItem('DICHVU','IdDichVu','dịch vụ','Ngừng cung cấp');
 exports.deleteEvent=deleteItem('SUKIEN','IdSuKien','sự kiện','Ẩn');
+exports.getAnalytics = handle(async (req,res) => {
+  res.set('Cache-Control','no-store');
+  res.json(await getAnalytics(req.query.range));
+});

@@ -1,11 +1,12 @@
-import React from "react";
+import {BookingScheduleFilters} from '../../components/patient/BookingScheduleFilters';
+import {cancellationCutoffMessage} from '../../utils/appointmentStatus';
+import type React from "react";
+import {PatientTriageWidget} from '../../components/clinical/PatientTriageWidget';
 import DashboardLayout from "../../components/DashboardLayout/DashboardLayout";
 import {
   Calendar,
   Clock,
   User,
-  CheckCircle2,
-  AlertCircle,
   Stethoscope,
   Check,
   Lock,
@@ -15,14 +16,13 @@ import { formatDate } from "../../utils/dateUtils";
 
 
 export default function PatientAppointments(): React.JSX.Element {
+  const booking=usePatientBooking();
   const {
+    preferredDoctor,clearDoctorPreference,
     profiles,
     appointmentTab,setAppointmentTab,appointmentStatusTabs,filteredAppointments,
-    availableDates,
     filteredSchedules,
     bookedScheduleIds,
-    selectedDate,
-    setSelectedDate,
     selectedScheduleId,
     setSelectedScheduleId,
     selectedProfile,
@@ -30,18 +30,17 @@ export default function PatientAppointments(): React.JSX.Element {
     liDoKham,
     setLiDoKham,
     filterKeyword,
-    status,
     loading,
     handleBooking,
     cancelAppointment,
-    cancelStatus,
-    canEditAppointment, editingAppointment, editSchedules, editScheduleId, setEditScheduleId,
-    editReason, setEditReason, editError, openEditAppointment, closeEditAppointment, saveAppointment,
-  } = usePatientBooking();
+    canCancelAppointment,canEditAppointment, editingAppointment, editSchedules, editScheduleId, setEditScheduleId,
+    editReason, setEditReason, openEditAppointment, closeEditAppointment, saveAppointment,
+    getAppointmentTiming,
+  } = booking;
 
   return (
     <DashboardLayout>
-      <div className="max-w-300 mx-auto my-0 flex flex-col gap-[30px]">
+      <div className="max-w-300 mx-auto my-0 flex flex-col gap-8">
         <div>
           <h1 className="text-[24px] text-slate-900 mb-2">Hệ Thống Đặt Lịch Khám Trực Tuyến</h1>
           <p className="text-slate-500 text-[14px]">
@@ -50,31 +49,21 @@ export default function PatientAppointments(): React.JSX.Element {
           </p>
         </div>
 
-        {status.msg && (
-          <div
-            className={`flex items-center gap-2 [padding:12px_16px] rounded-[8px] [border:1px_solid_transparent] ${status.type === "success" ? "[background:#dcfce7] [color:#166534] [border-color:#bbf7d0]" : "bg-red-100 [color:#991b1b] [border-color:#fecaca]"}`}
-          >
-            {status.type === "success" ? (
-              <CheckCircle2 size={18} />
-            ) : (
-              <AlertCircle size={18} />
-            )}
-            <span className="text-[14px] font-semibold">{status.msg}</span>
-          </div>
-        )}
+        {preferredDoctor&&<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-800"><p>Đang ưu tiên ca còn trống của bác sĩ đã điều trị. Nếu chưa có ca phù hợp, bạn có thể xem bác sĩ khác hoặc liên hệ phòng khám.</p><button type="button" onClick={clearDoctorPreference} className="shrink-0 font-semibold underline">Xem tất cả bác sĩ</button></div>}
 
-        <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm p-6">
+
+        <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="text-[18px] text-slate-800 mb-4 flex items-center gap-2">
             <User size={20} color="#0284c7" /> Bước 1: Chọn Hồ Sơ Khám & Thông
             Tin
           </h2>
-          <div className="grid grid-cols-[1fr_1fr] gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div>
-              <label className="block text-[13px] font-semibold text-slate-700 mb-[6px]">Hồ Sơ Bệnh Nhân *</label>
+              <label className="block text-[13px] font-semibold text-slate-700 mb-1.5">Hồ Sơ Bệnh Nhân *</label>
               <select
                 value={selectedProfile}
                 onChange={(e) => setSelectedProfile(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-[14px] outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-600/15 bg-white"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-600/15"
               >
                 {profiles.map((p) => (
                   <option key={p.IdHoSoBenhNhan} value={p.IdHoSoBenhNhan}>
@@ -87,7 +76,7 @@ export default function PatientAppointments(): React.JSX.Element {
               </select>
             </div>
             <div>
-              <label className="block text-[13px] font-semibold text-slate-700 mb-[6px]">
+              <label className="block text-[13px] font-semibold text-slate-700 mb-1.5">
                 Lý do khám / Dịch vụ / Sự kiện
               </label>
               <input
@@ -101,49 +90,34 @@ export default function PatientAppointments(): React.JSX.Element {
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm p-6">
-          <h2 className="text-[18px] text-slate-800 mb-4 flex items-center gap-2">
+        <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">          <h2 className="text-[18px] text-slate-800 mb-4 flex items-center gap-2">
             <Calendar size={20} color="#0d9488" /> Bước 2: Chọn Ngày & Khung Giờ
             Trực
-          </h2>
+          </h2>          <div className="flex flex-wrap items-center justify-end gap-3">
+            {booking.selectedSchedule&&<p className="text-sm text-teal-700">Đã chọn: {booking.selectedSchedule.GioBatDau.slice(0,5)} – {booking.selectedSchedule.GioKetThuc.slice(0,5)} · {formatDate(booking.selectedSchedule.NgayLamViec)} · BS. {booking.selectedSchedule.TenBacSi}</p>}
+            <button
+              type="button"
+              disabled={loading || !selectedScheduleId}
+              onClick={handleBooking}
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-sky-600 px-7 py-3 text-sm font-semibold text-white transition-colors hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {loading ? "Đang xử lý..." : "Xác Nhận Đặt Lịch"}
+            </button>
+          </div></div>
 
-          <div className="mb-5">
-            <label className="block text-[13px] font-semibold text-slate-700 mb-2">Chọn Ngày Khám:</label>
-            <div className="flex gap-[10px] flex-wrap">
-              {availableDates.length === 0 ? (
-                <div className="text-red-500 text-[14px] font-semibold">
-                  {filterKeyword
-                    ? `Chưa có lịch trực nào cho "${filterKeyword}".`
-                    : "Chưa có lịch làm việc nào được mở."}
-                </div>
-              ) : (
-                availableDates.map((date) => (
-                  <button
-                    key={date}
-                    type="button"
-                    onClick={() => {
-                      setSelectedDate(date);
-                      setSelectedScheduleId("");
-                    }}
-                    className={`[padding:10px_18px] rounded-[8px] font-semibold cursor-pointer text-[14px] [transition:all_0.2s] ${selectedDate === date ? "[border:2px_solid_#0284c7] bg-sky-600 text-white" : "[border:1px_solid_#cbd5e1] bg-white text-slate-700"}`}
-                  >
-                    {formatDate(date)}
-                  </button>
-                ))
-              )}
-            </div>
-          </div>
+          <BookingScheduleFilters booking={booking}/>
 
           <div>
             <label className="block text-[13px] font-semibold text-slate-700 mb-2">
-              Khung Giờ Trực {filterKeyword ? "Dành Riêng" : ""}:
+              Khung giờ trực ngày {formatDate(booking.selectedDate)} {filterKeyword ? "· Theo dịch vụ" : ""}:
             </label>
             {filteredSchedules.length === 0 ? (
-              <div className="p-5 text-center bg-slate-50 rounded-[8px] text-slate-500">
+              <div className="p-5 text-center bg-slate-50 rounded-lg text-slate-500">
                 Không có ca trực phù hợp trong ngày này.
               </div>
             ) : (
-              <div className="grid grid-cols-[repeat(auto-fill,_minmax(260px,_1fr))] gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                 {filteredSchedules.map((s) => {
                   const isBooked = bookedScheduleIds.has(s.IdLichLamViec);
                   const isSelected = selectedScheduleId === s.IdLichLamViec;
@@ -153,32 +127,33 @@ export default function PatientAppointments(): React.JSX.Element {
                       onClick={() => {
                         if (!isBooked) setSelectedScheduleId(s.IdLichLamViec);
                       }}
-                      className={`rounded-[12px] p-4 [transition:all_0.2s] relative ${isBooked ? "[border:2px_solid_#cbd5e1] bg-slate-100 cursor-not-allowed [opacity:0.6]" : isSelected ? "[border:2px_solid_#0284c7] bg-sky-50 cursor-pointer" : "[border:2px_solid_#e2e8f0] bg-white cursor-pointer"}`}
+                      className={`rounded-xl p-4 transition-colors relative ${isBooked ? "border-2 border-slate-300 bg-slate-100 cursor-not-allowed opacity-60" : isSelected ? "border-2 border-sky-600 bg-sky-50 cursor-pointer" : "border-2 border-slate-200 bg-white cursor-pointer"}`}
                     >
                       {isBooked ? (
-                        <div className="absolute [top:12px] [right:12px] bg-slate-400 text-white rounded-[20px] [padding:2px_8px] text-[11px] font-bold flex items-center gap-1">
+                        <div className="absolute top-3 right-3 bg-slate-400 text-white rounded-full px-2 py-0.5 text-[11px] font-bold flex items-center gap-1">
                           <Lock size={10} /> Đã kín chỗ
                         </div>
                       ) : (
                         isSelected && (
-                          <div className="absolute [top:12px] [right:12px] bg-sky-600 text-white rounded-full w-[22px] h-[22px] flex items-center justify-center">
+                          <div className="absolute top-3 right-3 bg-sky-600 text-white rounded-full w-[22px] h-[22px] flex items-center justify-center">
                             <Check size={14} />
                           </div>
                         )
                       )}
-                      <div className="flex items-center gap-[6px] text-[16px] font-extrabold text-slate-900 mb-2">
+                      <div className="flex items-center gap-1.5 text-[16px] font-extrabold text-slate-900 mb-2">
                         <Clock
                           size={16}
                           color={isBooked ? "#94a3b8" : "#0284c7"}
                         />
                         {s.GioBatDau} - {s.GioKetThuc}
                       </div>
-                      <div className="text-[13px] text-slate-700 flex items-center gap-[6px]">
+                      <p className="mb-2 text-xs font-semibold text-slate-500">{formatDate(s.NgayLamViec)}</p>
+                      <div className="text-[13px] text-slate-700 flex items-center gap-1.5">
                         <Stethoscope size={14} color="#0d9488" />{" "}
                         <strong>BS:</strong> {s.TenBacSi}
                       </div>
                       {s.GhiChu && (
-                        <div className="text-[12px] text-sky-600 bg-sky-100 [padding:4px_8px] rounded-[4px] mt-[6px]">{s.GhiChu}</div>
+                        <div className="text-[12px] text-sky-600 bg-sky-100 px-2 py-1 rounded mt-1.5">{s.GhiChu}</div>
                       )}
                     </div>
                   );
@@ -187,16 +162,7 @@ export default function PatientAppointments(): React.JSX.Element {
             )}
           </div>
 
-          <div className="mt-6 flex justify-end [border-top:1px_solid_#e2e8f0] pt-5">
-            <button
-              type="button"
-              disabled={loading || !selectedScheduleId}
-              onClick={handleBooking}
-              className="inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-[14px] font-semibold no-underline cursor-pointer transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-60 [padding:10px_20px] bg-sky-600 [border:none] text-white rounded-[8px] cursor-pointer font-medium [&:hover]:bg-sky-700 [padding:12px_30px] text-[15px] cursor-pointer [&:disabled]:[opacity:0.6] [&:disabled]:cursor-not-allowed"
-            >
-              {loading ? "Đang xử lý..." : "Xác Nhận Đặt Lịch"}
-            </button>
-          </div>
+
         </div>
 
         <div>
@@ -205,27 +171,26 @@ export default function PatientAppointments(): React.JSX.Element {
           </h2>
           <div className="mb-4 flex flex-wrap gap-2" aria-label="Lọc trạng thái lịch hẹn">{appointmentStatusTabs.map(tab=><button type="button" key={tab.value} aria-pressed={appointmentTab===tab.value} onClick={()=>setAppointmentTab(tab.value)} className={`rounded-lg border px-3 py-2 text-sm font-semibold ${appointmentTab===tab.value?'border-sky-600 bg-sky-600 text-white':'border-slate-200 bg-white text-slate-600 hover:bg-sky-50'}`}>{tab.label} ({tab.count})</button>)}</div>
           {filteredAppointments.length === 0 ? (
-            <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm text-center p-[30px] text-slate-500">{appointmentTab==='all'?'Chưa có lịch hẹn khám nào.':'Chưa có lịch hẹn trong nhóm trạng thái này.'}</div>
+            <div className="rounded-xl border border-slate-200 bg-white p-8 shadow-sm text-center text-slate-500">{appointmentTab==='all'?'Chưa có lịch hẹn khám nào.':'Chưa có lịch hẹn trong nhóm trạng thái này.'}</div>
           ) : (
-            <div className="grid grid-cols-[repeat(auto-fill,_minmax(340px,_1fr))] gap-4">
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
               {filteredAppointments.map((apt) => {
-                const showCancelStatus =
-                  cancelStatus.id === apt.IdChiTietLD && cancelStatus.msg;
-                const canCancel =
-                  apt.TrangThai === "Đã đặt" || apt.TrangThai === "Chờ duyệt";
+                const timing=getAppointmentTiming(apt);
+
 
                 return (
                   <div
                     key={apt.IdChiTietLD}
-                    className={"rounded-xl border border-slate-200 bg-white p-6 shadow-sm p-5 [border-left:5px_solid_#0284c7] flex flex-col gap-[10px]" + " " + (apt.TrangThai === "Đã hủy" ? "[opacity:0.6]!" : "[opacity:1]!")}
+                    data-notification-target={apt.IdChiTietLD}
+                    className={booking.notification.className(apt.IdChiTietLD)+" "+"rounded-xl border border-slate-200 bg-white p-5 shadow-sm border-l-4 border-l-sky-600 flex flex-col gap-2.5" + " " + (apt.TrangThai === "Đã hủy" ? "opacity-60!" : "opacity-100!")}
 
                   >
                     <div className="flex justify-between items-center">
                       <span
-                        className={"bg-sky-100 text-sky-600 [padding:4px_10px] rounded-[20px] text-[12px] font-bold" + " " + (apt.TrangThai === "Đã hủy" ? "bg-slate-100!" : "bg-sky-100!") + " " + (apt.TrangThai === "Đã hủy" ? "text-slate-500!" : "text-sky-600!")}
+                        className={`rounded-full px-2.5 py-1 text-xs font-bold ${timing.overdue?'bg-amber-100 text-amber-900':apt.TrangThai==='Đã hủy'?'bg-slate-100 text-slate-500':'bg-sky-100 text-sky-700'}`}
 
                       >
-                        {apt.TrangThai}
+                        {timing.label}
                       </span>
                       <div  className="flex! items-center!">
                         <span className="text-[13px] text-slate-500 font-semibold">Mã: {apt.IdLichDat}</span>
@@ -235,9 +200,9 @@ export default function PatientAppointments(): React.JSX.Element {
                             Đổi lịch
                           </button>
                         )}
-                        {canCancel && (
+                        {canCancelAppointment(apt) && (
                           <button
-                            className="[padding:6px_12px] [background:transparent] text-red-500 [border:1px_solid_#fca5a5] rounded-[6px] text-[12px] font-semibold cursor-pointer [transition:all_0.2s] ml-[10px] [&:hover:not(:disabled)]:bg-red-100 [&:hover:not(:disabled)]:border-red-500 [&:disabled]:[opacity:0.5] [&:disabled]:cursor-not-allowed"
+                            className="px-3 py-1.5 bg-transparent text-red-500 border border-red-300 rounded-md text-[12px] font-semibold cursor-pointer transition-colors ml-2.5 enabled:hover:bg-red-100 enabled:hover:border-red-500 disabled:opacity-50 disabled:cursor-not-allowed"
                             onClick={() => cancelAppointment(apt.IdChiTietLD)}
                             disabled={loading}
                           >
@@ -247,16 +212,10 @@ export default function PatientAppointments(): React.JSX.Element {
                       </div>
                     </div>
 
-                    {showCancelStatus && (
-                      <div
-                        role={cancelStatus.type === "error" ? "alert" : "status"}
-                        className={`text-[12px] p-2 rounded-[4px] mt-2 ${cancelStatus.type === "success" ? "[background:#dcfce7] [color:#166534]" : "bg-red-100 [color:#991b1b]"}`}
-                      >
-                        {cancelStatus.msg}
-                      </div>
-                    )}
+                    {timing.cutoff&&<p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm leading-6 text-amber-900">{cancellationCutoffMessage}</p>}
 
-                    <div className="text-[15px] font-bold text-slate-900 flex items-center gap-[6px]">
+
+                    <div className="text-[15px] font-bold text-slate-900 flex items-center gap-1.5">
                       <Calendar size={16} color="#0284c7" /> Ngày:{" "}
                       {formatDate(apt.NgayLamViec)} ({apt.GioBatDau} -{" "}
                       {apt.GioKetThuc})
@@ -265,7 +224,7 @@ export default function PatientAppointments(): React.JSX.Element {
                       <strong  className="text-teal-600!">Bác sĩ:</strong>{" "}
                       {apt.TenBacSi}
                     </div>
-                    <div className="text-[14px] text-slate-500 bg-slate-50 [padding:8px_12px] rounded-[6px]">
+                    <div className="text-[14px] text-slate-500 bg-slate-50 px-3 py-2 rounded-md">
                       <strong>Lý do:</strong> {apt.LiDoKham}
                     </div>
                   </div>
@@ -299,7 +258,7 @@ export default function PatientAppointments(): React.JSX.Element {
                 <textarea maxLength={255} value={editReason} onChange={event => setEditReason(event.target.value)}
                   className="mt-2 min-h-24 w-full rounded-lg border border-slate-200 p-2.5 focus:border-sky-600" />
               </label>
-              {editError && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{editError}</p>}
+
               <div className="flex justify-end gap-3">
                 <button type="button" onClick={closeEditAppointment} disabled={loading}
                   className="rounded-lg border border-slate-200 px-4 py-2 text-slate-700 disabled:opacity-50">Đóng</button>
@@ -312,6 +271,7 @@ export default function PatientAppointments(): React.JSX.Element {
           </section>
         </div>
       )}
+      <PatientTriageWidget/>
     </DashboardLayout>
   );
 }

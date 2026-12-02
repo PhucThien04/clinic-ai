@@ -33,3 +33,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 coverage/
+.local-backups/
+
+# Báo cáo đồ án và sơ đồ sinh cục bộ
+docs_report/

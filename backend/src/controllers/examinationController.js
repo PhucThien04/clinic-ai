@@ -28,7 +28,7 @@ exports.getClinicalQueue = async (req, res) => {
 
 exports.getPatientExamInfo = async (req, res) => {
   try {
-    const record = await examinationService.getPatientExamInfo(profileId(req.params.idHoSoBenhNhan));
+    const record = await examinationService.getPatientExamInfo(profileId(req.params.idHoSoBenhNhan),undefined,req.user.VaiTro==='Bác sĩ'?req.user.IdTaiKhoan:null);
     if (!record) return res.status(404).json({ error: 'Không tìm thấy hồ sơ bệnh nhân.' });
     return res.json(record);
   } catch (error) { return sendError(res, error); }
@@ -70,7 +70,7 @@ exports.updateClinicalVitals = async (req, res) => {
       fields.ThoiDiemKhoiPhat = value || null;
     }
     if (!Object.values(fields).some(value => value !== null && value !== '')) reject('Vui lòng nhập dữ liệu sinh hiệu hoặc triệu chứng.');
-    const hoso = await examinationService.saveExam(id, fields, false);
+    const hoso = await examinationService.saveExam(id, fields, false,null,req.user.IdTaiKhoan);
     return res.json({ message: 'Đã lưu sinh hiệu và cập nhật lượt khám.', hoso });
   } catch (error) { return sendError(res, error); }
 };
@@ -86,7 +86,7 @@ exports.updateDoctorDiagnosis = async (req, res) => {
       }
       fields[name] = body[name].trim();
     }
-    const hoso = await examinationService.saveExam(id, fields, true);
+    const hoso = await examinationService.saveExam(id, fields, true,req.user.VaiTro==='Bác sĩ'?req.user.IdTaiKhoan:null);
     return res.json({ message: 'Đã lưu chẩn đoán, kết luận và hoàn thành lượt khám.', hoso });
   } catch (error) { return sendError(res, error); }
 };

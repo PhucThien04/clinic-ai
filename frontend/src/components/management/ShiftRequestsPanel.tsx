@@ -1,0 +1,16 @@
+import {ShiftRequestForm} from './ShiftRequestForm';
+import type {WorkSchedule} from '../../services/staffService';
+import {useShiftRequestActions} from '../../hooks/useShiftRequestActions';
+import {useNotificationHighlight} from '../../hooks/useNotificationHighlight';
+import {ShiftResolutionForm} from './ShiftResolutionForm';
+import {ShiftRequestSummary} from './ShiftRequestSummary';
+import {ManagementModal} from './ManagementModal';
+import {formatDate} from '../../utils/dateUtils';
+export function ShiftRequestsPanel({rows,doctor=false,doctors=[],onSaved,highlightedScheduleId}:{highlightedScheduleId?:string;rows:WorkSchedule[];doctor?:boolean;doctors?:{IdTaiKhoan:string;HoTen:string}[];onSaved:()=>Promise<void>}){
+  const state=useShiftRequestActions(onSaved);const highlight=useNotificationHighlight({param:'scheduleId',ids:rows.map(row=>row.IdLichLamViec),ready:true});
+  return <><div className="grid gap-4 lg:grid-cols-2">{rows.map(row=><article key={row.IdLichLamViec} data-notification-target={row.IdLichLamViec} className={`space-y-3 rounded-xl border border-slate-200 bg-white p-5 ${highlightedScheduleId?.trim()===row.IdLichLamViec.trim()?'ring-2 ring-amber-400 border-amber-400! bg-amber-50/40!':highlight.className(row.IdLichLamViec)}`}><section className="space-y-2"><h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Ca trực hiện tại</h3><h2 className="font-bold text-sky-700">{formatDate(row.NgayLamViec)} · {row.GioBatDau.slice(0,5)}–{row.GioKetThuc.slice(0,5)}</h2><p className="text-sm text-slate-700">BS. {row.TenBacSi} · {row.TenPhongKham} · {row.TrangThai}</p><p className="inline-flex rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800">{row.SoLichDat?`Đã có ${row.SoLichDat} lịch hẹn`:'Chưa có bệnh nhân đặt'}</p>{row.GhiChu&&<p className="break-words text-sm text-slate-500">{row.GhiChu}</p>}</section>
+    {row.YeuCauDoiLich&&<ShiftRequestSummary row={row}/>}
+    <div className="flex flex-wrap gap-2">{doctor?(row.YeuCauDoiLich?.status==='pending'?<button disabled={state.saving} onClick={()=>void state.cancel(row)} className="rounded-lg border border-red-200 px-3 py-2 text-sm text-red-600">Hủy yêu cầu</button>:<button disabled={state.saving||!state.canRequest(row)} onClick={()=>state.open(row,'request')} className="rounded-lg bg-sky-600 px-3 py-2 text-sm text-white disabled:opacity-50">Yêu cầu đổi lịch</button>):row.YeuCauDoiLich?.status==='pending'&&<><button disabled={state.saving} onClick={()=>state.open(row,'approve')} className="rounded-lg bg-teal-600 px-3 py-2 text-sm text-white">Duyệt yêu cầu</button><button disabled={state.saving} onClick={()=>state.open(row,'reject')} className="rounded-lg border border-red-200 px-3 py-2 text-sm text-red-600">Từ chối</button></>}</div></article>)}</div>{!rows.length&&<p className="p-6 text-center text-slate-500">Không có ca phù hợp.</p>}
+    {state.selected&&<ManagementModal title={state.decision==='request'?'Yêu cầu đổi lịch':state.decision==='approve'?'Duyệt yêu cầu':'Từ chối yêu cầu'} busy={state.saving} onClose={state.close}>{doctor?<ShiftRequestForm state={state}/>:<ShiftResolutionForm state={state} doctors={doctors}/>}</ManagementModal>}
+  </>;
+}

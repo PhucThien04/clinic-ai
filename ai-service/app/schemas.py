@@ -67,7 +67,8 @@ class AnalyzeRequest(Model):
 class VitalAlert(Model):
     chiSo: str
     giaTri: str
-    mucDo: Literal['Lưu ý', 'Cảnh báo']
+    level: Literal['safe', 'warning', 'danger']
+    mucDo: Literal['An toàn', 'Lưu ý', 'Cảnh báo']
     moTa: str
 
 

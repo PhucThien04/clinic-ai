@@ -1,13 +1,21 @@
+import {ChangePasswordForm} from '../../components/management/ChangePasswordForm';
+import {Navigate} from "react-router-dom";
+import Layout from "../../components/Layout/Layout";
+import {useCurrentUser} from "../../hooks/useCurrentUser";
+import {isInternalStaffRole} from "../../utils/managementConfig";
 import type React from "react";
 import {useProfile} from "../../hooks/useProfile";
 import {AvatarManagerModal} from "../../components/management/AvatarManagerModal";
 import {UserAvatar} from "../../components/management/MediaImage";
 import DashboardLayout from "../../components/DashboardLayout/DashboardLayout";
-import {Save, AlertCircle, CheckCircle2,Camera} from "lucide-react";
+import {Save,Camera} from "lucide-react";
 export default function Profile(): React.JSX.Element {
-  const {profile,loading,saving,status,handleChange,handleSubmit,avatarOpen,setAvatarOpen,avatarSaved}=useProfile();
+  const {profile,loading,saving,handleChange,handleSubmit,avatarOpen,setAvatarOpen,avatarSaved}=useProfile();
+  const user=useCurrentUser();
+  if(!user)return <Navigate to="/login" replace/>;
+  const ProfileLayout=isInternalStaffRole(user.VaiTro)?DashboardLayout:Layout;
   return (
-    <DashboardLayout>
+    <ProfileLayout>
       <div  className="max-w-175! mx-auto! my-0!">
         <h1  className="text-[24px]! text-slate-900! mb-2!">
           Thông Tin Cá Nhân
@@ -43,20 +51,7 @@ export default function Profile(): React.JSX.Element {
               </div>
             </div>
 
-            {status.msg && (
-              <div
-                 className={"flex!" + " " + "items-center!" + " " + "gap-2!" + " " + "[padding:12px_16px]!" + " " + "rounded-[8px]!" + " " + "mb-6!" + " " + (status.type === "success" ? "[background:#dcfce7]!" : "bg-red-100!") + " " + (status.type === "success" ? "[color:#166534]!" : "[color:#991b1b]!") + " " + (status.type === "success" ? "[border:1px_solid_#bbf7d0]!" : "[border:1px_solid_#fecaca]!")}
-              >
-                {status.type === "success" ? (
-                  <CheckCircle2 size={18} />
-                ) : (
-                  <AlertCircle size={18} />
-                )}
-                <span  className="text-[14px]! font-semibold!">
-                  {status.msg}
-                </span>
-              </div>
-            )}
+
 
             <form
               onSubmit={handleSubmit}
@@ -224,7 +219,8 @@ export default function Profile(): React.JSX.Element {
           </div>
         )}
       </div>
+      {profile&&<div className="mx-auto max-w-175"><ChangePasswordForm/></div>}
       {profile&&avatarOpen&&<AvatarManagerModal currentUrl={profile.AnhDaiDien} onSaved={avatarSaved} onClose={()=>setAvatarOpen(false)}/>}
-    </DashboardLayout>
+    </ProfileLayout>
   );
 }
