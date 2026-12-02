@@ -18,7 +18,7 @@ export interface SchedulePayload { IdBacSi:string;IdPhongKham:string;NgayLamViec
 export const staffService={
   getAppointments:async(params:{date?:string;status?:string})=>(await API.get<ManagedAppointment[]>('/appointments/manage',{params})).data,
   updateStatus:(id:string,TrangThai:string)=>API.put(`/appointments/${encodeURIComponent(id)}/status`,{TrangThai}),
-  getSchedules:async()=>(await API.get<WorkSchedule[]>('/schedules/manage')).data,
+  getSchedules:async(signal?:AbortSignal)=>(await API.get<WorkSchedule[]>('/schedules/manage',{signal})).data,
   getResources:async()=>(await API.get<ScheduleResources>('/schedules/resources')).data,
   saveSchedule:(id:string|null,data:SchedulePayload)=>id?API.put(`/schedules/${encodeURIComponent(id)}`,data):API.post('/schedules',data),
 };
